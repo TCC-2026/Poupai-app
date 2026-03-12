@@ -11,11 +11,15 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     
-    // Teste de conexão simples: tenta ler uma coleção (mesmo que vazia)
-    await FirebaseFirestore.instance.collection('connection_test').get();
-    print('✅ Sucesso: Banco de dados conectado!');
+    // TESTE: Adiciona um nome na coleção "usuarios"
+    await FirebaseFirestore.instance.collection('usuarios').add({
+      'nome': 'Teste Gemini CLI',
+      'data_criacao': FieldValue.serverTimestamp(),
+    });
+    
+    print('✅ Sucesso: Nome cadastrado no Firestore!');
   } catch (e) {
-    print('❌ Erro de conexão: $e');
+    print('❌ Erro no Firestore: $e');
   }
 
   runApp(const MainApp());
@@ -26,10 +30,22 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       home: Scaffold(
-        body: Center(
-          child: Text('Poupaí - Verifique o console para o status do banco'),
+        appBar: AppBar(title: const Text('Poupaí - Teste Firestore')),
+        body: const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.cloud_done, size: 80, color: Colors.green),
+              SizedBox(height: 20),
+              Text(
+                'Teste enviado!\nVerifique o console do VS Code e o console do Firebase (Firestore Database).',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16),
+              ),
+            ],
+          ),
         ),
       ),
     );
