@@ -97,7 +97,7 @@ class TelaComum extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,7 +145,7 @@ class TelaComum extends StatelessWidget {
           height: height,
           width: 32,
           decoration: BoxDecoration(
-            color: isHighlighted ? accentGreen : accentGreen.withOpacity(0.2),
+            color: isHighlighted ? accentGreen : accentGreen.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(6),
           ),
         ),
@@ -168,16 +168,16 @@ class TelaComum extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
+            color: Colors.white.withValues(alpha: 0.05),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: accentGreen.withOpacity(0.8), size: 20),
+          child: Icon(icon, color: accentGreen.withValues(alpha: 0.8), size: 20),
         ),
         const SizedBox(width: 16),
         Text(
           text,
           style: GoogleFonts.poppins(
-            color: Colors.white.withOpacity(0.9),
+            color: Colors.white.withValues(alpha: 0.9),
             fontSize: 16,
             fontWeight: FontWeight.w500,
           ),
@@ -218,7 +218,7 @@ class TelaComum extends StatelessWidget {
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
           backgroundColor: buttonBg,
-          side: BorderSide(color: Colors.white.withOpacity(0.05)),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),

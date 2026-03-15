@@ -4,6 +4,8 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class AuthRepository {
   final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
+  
+  // Use GoogleSignIn.instance em vez de o construtor
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
 
   // Obter usuário atual
@@ -15,8 +17,9 @@ class AuthRepository {
   // Login com Google
   Future<UserCredential> signInWithGoogle() async {
     try {
-      // No google_sign_in v7.0.0+, o método signIn() foi renomeado para authenticate()
+      // Inicia o fluxo de autenticação (método padrão e seguro)
       final GoogleSignInAccount? googleUser = await _googleSignIn.authenticate();
+      
       if (googleUser == null) {
         throw FirebaseAuthException(
           code: 'ERROR_ABORTED_BY_USER',
@@ -24,23 +27,15 @@ class AuthRepository {
         );
       }
 
-      // No v7.0.0+, googleUser.authentication não é mais um Future
-      final googleAuth = googleUser.authentication;
+      // Obtém os detalhes de autenticação (Identity)
+      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
       
-      // No v7.0.0+, o accessToken deve ser solicitado explicitamente via authorizationClient
-      // Escopos padrão para o Firebase funcionar corretamente
-      final scopes = ['email', 'profile', 'openid'];
-      
-      // Tentamos obter a autorização silenciosamente primeiro
-      GoogleSignInClientAuthorization? auth = await googleUser.authorizationClient.authorizationForScopes(scopes);
-      
-      // Se não tiver autorização (null), solicitamos ao usuário
-      auth ??= await googleUser.authorizationClient.authorizeScopes(scopes);
-      
-      final String? accessToken = auth.accessToken;
+      // Obtém a autorização para obter o accessToken (v7.0.0+)
+      final authorization = await googleUser.authorizationClient.authorizeScopes(['email', 'profile', 'openid']);
 
+      // Cria a credencial para o Firebase
       final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: accessToken,
+        accessToken: authorization.accessToken,
         idToken: googleAuth.idToken,
       );
 
@@ -75,11 +70,6 @@ class AuthRepository {
     }
   }
 
-  // Login genérico (atalho para e-mail e senha)
-  Future<UserCredential> signIn(String email, String password) async {
-    return await signInWithEmailAndPassword(email: email, password: password);
-  }
-
   // Login com E-mail e Senha
   Future<UserCredential> signInWithEmailAndPassword({
     required String email,
@@ -112,7 +102,11 @@ class AuthRepository {
 
   // Logout
   Future<void> signOut() async {
-    await _googleSignIn.signOut();
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {
+      // Silencia se o Google já estiver deslogado
+    }
     await _firebaseAuth.signOut();
   }
 

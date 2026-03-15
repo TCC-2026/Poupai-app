@@ -15,7 +15,9 @@ void main() async {
     );
     
     // Inicialização obrigatória para google_sign_in v7.0.0+
-    await GoogleSignIn.instance.initialize();
+    await GoogleSignIn.instance.initialize(
+      serverClientId: '241209826107-l46jbss9n3kdv2s742hs6sq3a4bto8bp.apps.googleusercontent.com',
+    );
   } catch (e) {
     print('❌ Erro Geral: $e');
   }

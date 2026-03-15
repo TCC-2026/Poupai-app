@@ -1,8 +1,3 @@
-/// Pacotes necessários:
-/// dependencies:
-///   google_fonts: ^6.2.1
-///   font_awesome_flutter: ^10.7.0 (opcional, utilizado Icons padrão para compatibilidade imediata)
-
 import 'package:flutter/material.dart';
 import '../repositories/auth_repository.dart';
 
@@ -20,33 +15,28 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  // Cores baseadas na imagem
-  static const Color bgColor = Color(0xFF0B0D14);
-  static const Color fieldBgColor = Color(0xFF151821);
-  static const Color accentGreen = Color(0xFF00FF85);
-  static const Color textSecondary = Color(0xFF94A3B8);
-  static const Color buttonBg = Color(0xFF1E212B);
+  // Definição das cores para manter o layout
+  static const Color bgColor = Color(0xFF0D0D0D);
+  static const Color accentGreen = Color(0xFF00E676);
+  static const Color textSecondary = Color(0xFF9E9E9E);
+  static const Color buttonBg = Color(0xFF1A1A1A);
+  static const Color fieldBgColor = Color(0xFF121212);
 
   Future<void> _handleLogin() async {
-    final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
-
-    if (email.isEmpty || password.isEmpty) {
-      _showErrorSnackBar("Por favor, preencha todos os campos.");
+    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+      _showErrorSnackBar("Preencha todos os campos.");
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
-      await _authRepository.signInWithEmailAndPassword(
-        email: email,
-        password: password,
+      final userCredential = await _authRepository.signInWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
       );
-      
-      if (mounted) {
+
+      if (userCredential.user != null && mounted) {
         Navigator.pushReplacementNamed(context, '/dashboard');
       }
     } catch (e) {
@@ -55,21 +45,18 @@ class _LoginPageState extends State<LoginPage> {
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
+        setState(() => _isLoading = false);
       }
     }
   }
 
   Future<void> _handleGoogleLogin() async {
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
-      await _authRepository.signInWithGoogle();
-      if (mounted) {
+      final userCredential = await _authRepository.signInWithGoogle();
+      
+      if (userCredential.user != null && mounted) {
         Navigator.pushReplacementNamed(context, '/dashboard');
       }
     } catch (e) {
@@ -78,21 +65,17 @@ class _LoginPageState extends State<LoginPage> {
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
+        setState(() => _isLoading = false);
       }
     }
   }
 
   Future<void> _handleAppleLogin() async {
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
-      await _authRepository.signInWithApple();
-      if (mounted) {
+      final userCredential = await _authRepository.signInWithApple();
+      if (userCredential.user != null && mounted) {
         Navigator.pushReplacementNamed(context, '/dashboard');
       }
     } catch (e) {
@@ -101,9 +84,7 @@ class _LoginPageState extends State<LoginPage> {
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
+        setState(() => _isLoading = false);
       }
     }
   }
@@ -184,7 +165,7 @@ class _LoginPageState extends State<LoginPage> {
                 children: [
                   Expanded(
                     child: _buildSocialButton(
-                      icon: Icons.circle, // Placeholder para ícone do Google
+                      icon: Icons.account_circle,
                       iconColor: Colors.blue,
                       label: "Google",
                       onTap: _handleGoogleLogin,
@@ -229,13 +210,13 @@ class _LoginPageState extends State<LoginPage> {
 
   Widget _buildBackButton() {
     return Container(
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: buttonBg,
         shape: BoxShape.circle,
       ),
       child: IconButton(
         icon: const Icon(Icons.chevron_left, color: Colors.white),
-        onPressed: () => Navigator.pop(context),
+        onPressed: () => Navigator.maybePop(context),
       ),
     );
   }
@@ -251,6 +232,7 @@ class _LoginPageState extends State<LoginPage> {
               height: 64,
               width: 64,
               fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => const Icon(Icons.account_balance_wallet, color: accentGreen, size: 64),
             ),
             const SizedBox(width: 16),
             const Expanded(
@@ -307,7 +289,7 @@ class _LoginPageState extends State<LoginPage> {
       decoration: BoxDecoration(
         color: fieldBgColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: TextField(
         controller: controller,
@@ -401,7 +383,7 @@ class _LoginPageState extends State<LoginPage> {
       decoration: BoxDecoration(
         color: fieldBgColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: InkWell(
         onTap: onTap,

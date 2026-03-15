@@ -12,7 +12,20 @@
           "package_name": "com.example.poupai"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "241209826107-tqlj7dkrbllmusi9ugpdl580c658ng75.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.poupai",
+            "certificate_hash": "fccf5d0c050d2a42c9caa4f07a68937b934a8a97"
+          }
+        },
+        {
+          "client_id": "241209826107-l46jbss9n3kdv2s742hs6sq3a4bto8bp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDK7Z6ei79oWi7HjsCdtAj0yJCWaiPIEYA"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "241209826107-l46jbss9n3kdv2s742hs6sq3a4bto8bp.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "241209826107-u29nmscj7unif0iobjdo1cuks63gqnfp.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.poupai"
+              }
+            }
+          ]
         }
       }
     }
