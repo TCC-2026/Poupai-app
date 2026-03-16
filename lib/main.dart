@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'firebase_options.dart';
+import 'features/auth/pages/login_page.dart';
+import 'features/auth/pages/tela_comum.dart';
+import 'features/dashboard/pages/dashboard_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,35 +14,10 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     
-    // TESTE 1: Firestore
-    await FirebaseFirestore.instance.collection('usuarios').add({
-      'nome': 'Teste Gemini CLI',
-      'data_criacao': FieldValue.serverTimestamp(),
-    });
-    print('✅ Sucesso: Nome cadastrado no Firestore!');
-
-    // TESTE 2: Firebase Authentication (Cadastro)
-    try {
-      final email = "teste_${DateTime.now().millisecondsSinceEpoch}@poupai.com";
-      final password = "senha_segura_123";
-      
-      UserCredential userCredential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-      
-      print('✅ Sucesso: Usuário cadastrado no Auth! ID: ${userCredential.user?.uid}');
-      print('📧 E-mail utilizado: $email');
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'weak-password') {
-        print('❌ Auth: A senha é muito fraca.');
-      } else if (e.code == 'email-already-in-use') {
-        print('❌ Auth: O e-mail já está em uso.');
-      } else {
-        print('❌ Erro no Auth: ${e.message}');
-      }
-    }
-
+    // Inicialização obrigatória para google_sign_in v7.0.0+
+    await GoogleSignIn.instance.initialize(
+      serverClientId: '241209826107-l46jbss9n3kdv2s742hs6sq3a4bto8bp.apps.googleusercontent.com',
+    );
   } catch (e) {
     print('❌ Erro Geral: $e');
   }
@@ -54,21 +31,59 @@ class MainApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(title: const Text('Poupaí - Teste Firebase')),
-        body: const Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.cloud_done, size: 80, color: Colors.green),
-              SizedBox(height: 20),
-              Text(
-                'Testes enviados!\nVerifique o console do VS Code e as abas "Authentication" e "Firestore" no Firebase.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16),
+      debugShowCheckedModeBanner: false,
+      title: 'Poupaí',
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        primaryColor: const Color(0xFF00FF85),
+      ),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const TelaComum(),
+        '/login': (context) => const LoginPage(),
+        '/dashboard': (context) => const DashboardPage(),
+      },
+    );
+  }
+}
+
+class MyHomePage extends StatelessWidget {
+  const MyHomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Poupaí - Teste Firebase')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.cloud_done, size: 80, color: Colors.green),
+            const SizedBox(height: 20),
+            const Text(
+              'Testes enviados!\nVerifique o console.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 40),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const LoginPage()),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
               ),
-            ],
-          ),
+              child: const Text(
+                'Ir para Login',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
         ),
       ),
     );
