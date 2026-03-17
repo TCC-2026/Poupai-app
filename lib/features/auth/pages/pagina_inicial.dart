@@ -6,8 +6,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-class TelaComum extends StatelessWidget {
-  const TelaComum({super.key});
+class PaginaInicial extends StatelessWidget {
+  const PaginaInicial({super.key});
 
   // Cores baseadas na imagem
   static const Color bgColor = Color(0xFF0B0D14);
@@ -199,7 +199,9 @@ class TelaComum extends StatelessWidget {
           ),
           elevation: 0,
         ),
-        onPressed: () {},
+        onPressed: () {
+          Navigator.pushNamed(context, '/signup');
+        },
         child: Text(
           "Criar conta grátis",
           style: GoogleFonts.poppins(

@@ -1,11 +1,47 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   
   // Reutiliza a instância global se configurada, ou cria uma nova básica
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+
+  /// Registra um novo usuário com e-mail e senha e salva no banco de dados
+  Future<UserCredential> registerWithEmailAndPassword({
+    required String email,
+    required String password,
+    required String name,
+    String? phone,
+  }) async {
+    try {
+      UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      
+      // Atualiza o nome de exibição do usuário no Auth
+      await userCredential.user?.updateDisplayName(name);
+      
+      // Salva os dados do usuário no Cloud Firestore
+      await _firestore.collection('users').doc(userCredential.user!.uid).set({
+        'name': name,
+        'email': email,
+        'phone': phone ?? '',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      await userCredential.user?.reload();
+      
+      return userCredential;
+    } on FirebaseAuthException catch (e) {
+      throw _handleAuthException(e);
+    } catch (e) {
+      throw 'Ocorreu um erro ao tentar criar a conta.';
+    }
+  }
 
   /// Realiza o login com o Google.
   /// Retorna [UserCredential] em caso de sucesso ou lança uma exceção amigável.

@@ -3,7 +3,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'firebase_options.dart';
 import 'features/auth/pages/login_page.dart';
-import 'features/auth/pages/tela_comum.dart';
+import 'features/auth/pages/signup_page.dart';
+import 'features/auth/pages/pagina_inicial.dart';
 import 'features/dashboard/pages/dashboard_page.dart';
 
 void main() async {
@@ -39,8 +40,9 @@ class MainApp extends StatelessWidget {
       ),
       initialRoute: '/',
       routes: {
-        '/': (context) => const TelaComum(),
+        '/': (context) => const PaginaInicial(),
         '/login': (context) => const LoginPage(),
+        '/signup': (context) => const SignupPage(),
         '/dashboard': (context) => const DashboardPage(),
       },
     );
