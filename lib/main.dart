@@ -6,6 +6,7 @@ import 'features/auth/pages/login_page.dart';
 import 'features/auth/pages/tela_comum.dart';
 import 'features/dashboard/pages/dashboard_page.dart';
 
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
