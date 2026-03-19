@@ -39,7 +39,7 @@ class MainApp extends StatelessWidget {
         brightness: Brightness.dark,
         primaryColor: const Color(0xFF00FF85),
       ),
-      initialRoute: '/dashboard',
+      initialRoute: '/',
       routes: {
         '/': (context) => const PaginaInicial(),
         '/login': (context) => const LoginPage(),
