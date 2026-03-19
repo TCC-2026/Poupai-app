@@ -7,6 +7,7 @@ import 'features/auth/pages/signup_page.dart';
 import 'features/auth/pages/pagina_inicial.dart';
 import 'features/dashboard/pages/dashboard_page.dart';
 
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
@@ -38,7 +39,7 @@ class MainApp extends StatelessWidget {
         brightness: Brightness.dark,
         primaryColor: const Color(0xFF00FF85),
       ),
-      initialRoute: '/',
+      initialRoute: '/dashboard',
       routes: {
         '/': (context) => const PaginaInicial(),
         '/login': (context) => const LoginPage(),
