@@ -184,19 +184,22 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 60),
               Center(
-                child: RichText(
-                  text: const TextSpan(
-                    text: "Não tem conta? ",
-                    style: TextStyle(color: textSecondary),
-                    children: [
-                      TextSpan(
-                        text: "Criar conta grátis",
-                        style: TextStyle(
-                          color: accentGreen,
-                          fontWeight: FontWeight.bold,
+                child: GestureDetector(
+                  onTap: () => Navigator.pushNamed(context, '/signup'),
+                  child: RichText(
+                    text: const TextSpan(
+                      text: "Não tem conta? ",
+                      style: TextStyle(color: textSecondary),
+                      children: [
+                        TextSpan(
+                          text: "Criar conta grátis",
+                          style: TextStyle(
+                            color: accentGreen,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
