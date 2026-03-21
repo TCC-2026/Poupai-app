@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// Constante global de cores
 class AppColors {
-  static const Color primary = Color(0xFF4CAF50);
-  static const Color secondary = Color(0xFF2E7D32);
-  static const Color accent = Color(0xFF81C784);
+  static const Color bg = Color(0xFF0B0D14);
+  static const Color card = Color(0xFF132235);
+  static const Color cardDark = Color(0xFF1E293B);
+
+  static const Color primary = Color(0xFF00E676);
+  static const Color positive = Color(0xFF00E676);
+  static const Color negative = Color(0xFFFF4D6D);
+
+  static const Color textPrimary = Colors.white;
+  static const Color textSecondary = Colors.white54;
 }

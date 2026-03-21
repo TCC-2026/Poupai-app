@@ -1,18 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../auth/repositories/auth_repository.dart';
-
-class AppColors {
-  static const bg = Color(0xFF0B0D14);
-  static const card = Color(0xFF132235);
-  static const cardDark = Color(0xFF1E293B);
-
-  static const primary = Color(0xFF00E676);
-  static const positive = Color(0xFF00E676);
-  static const negative = Color(0xFFFF4D6D);
-
-  static const textPrimary = Colors.white;
-  static const textSecondary = Colors.white54;
-}
+import '../../profile/pages/Perfil.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -23,32 +12,33 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   int _currentIndex = 0;
-
   final authRepository = AuthRepository();
+
+  // Lista de telas que serão gerenciadas pelo IndexedStack
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+    final user = authRepository.currentUser;
+
+    _pages = [
+      _HomeContent(user: user),
+      const Center(child: Text("Extratos", style: TextStyle(color: Colors.white))),
+      const Center(child: Text("Metas", style: TextStyle(color: Colors.white))),
+      const Center(child: Text("IA Coach", style: TextStyle(color: Colors.white))),
+      const PerfilPage(),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
-    final user = authRepository.currentUser;
-
-    final pages = [
-      _homePage(user),
-      const Center(
-        child: Text("Extratos", style: TextStyle(color: Colors.white)),
-      ),
-      const Center(
-        child: Text("Metas", style: TextStyle(color: Colors.white)),
-      ),
-      const Center(
-        child: Text("IA Coach", style: TextStyle(color: Colors.white)),
-      ),
-      const Center(
-        child: Text("Perfil", style: TextStyle(color: Colors.white)),
-      ),
-    ];
-
     return Scaffold(
       backgroundColor: AppColors.bg,
-
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _pages,
+      ),
       bottomNavigationBar: BottomNavigationBar(
         backgroundColor: AppColors.bg,
         selectedItemColor: AppColors.primary,
@@ -62,31 +52,37 @@ class _DashboardPageState extends State<DashboardPage> {
         },
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: "Início"),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.sync_alt),
-            label: "Extratos",
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.sync_alt), label: "Extratos"),
           BottomNavigationBarItem(icon: Icon(Icons.flag), label: "Metas"),
           BottomNavigationBarItem(icon: Icon(Icons.auto_awesome), label: "IA"),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: "Perfil"),
         ],
       ),
-
-      body: pages[_currentIndex],
     );
   }
+}
 
-  // ================= HOME =================
-  Widget _homePage(user) {
+// ================= COMPONENTE DA HOME =================
+// Refatorado para uma classe separada para manter o Dashboard limpo
+class _HomeContent extends StatelessWidget {
+  final dynamic user;
+  const _HomeContent({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
     return SingleChildScrollView(
       child: Column(
-        children: [_header(user), const SizedBox(height: 20), _body()],
+        children: [
+          _header(context),
+          const SizedBox(height: 20),
+          _body(),
+        ],
       ),
     );
   }
 
-  // ================= HEADER =================
-  Widget _header(user) {
+  Widget _header(BuildContext context) {
+    final authRepository = AuthRepository();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 50, 20, 30),
@@ -102,7 +98,6 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// USER
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -113,16 +108,12 @@ class _DashboardPageState extends State<DashboardPage> {
                     child: Icon(Icons.attach_money, color: Colors.white),
                   ),
                   const SizedBox(width: 10),
-
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        "Olá,",
-                        style: TextStyle(color: Colors.white70),
-                      ),
+                      const Text("Olá,", style: TextStyle(color: Colors.white70)),
                       Text(
-                        user?.email ?? "Usuário",
+                        user?.displayName ?? "Usuário",
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -132,7 +123,6 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                 ],
               ),
-
               IconButton(
                 icon: const Icon(Icons.logout, color: Colors.white),
                 onPressed: () async {
@@ -144,10 +134,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ],
           ),
-
           const SizedBox(height: 30),
-
-          /// SALDO
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -176,14 +163,12 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // ================= BODY =================
   Widget _body() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// IA TITLE
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: const [
@@ -193,35 +178,25 @@ class _DashboardPageState extends State<DashboardPage> {
                   SizedBox(width: 8),
                   Text(
                     "Insights da IA",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
               Text("Ver mais", style: TextStyle(color: Colors.white38)),
             ],
           ),
-
           const SizedBox(height: 10),
           Container(height: 1, color: Colors.white10),
-
           const SizedBox(height: 10),
-
           _insightCard("Você gastou menos este mês 🎉"),
           _insightCard("Cuidado com alimentação"),
           _insightCard("Considere investir"),
-
           const SizedBox(height: 25),
-
           const Text(
             "Últimas Transações",
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 10),
-
           _transactionTile(
             icon: Icons.trending_up,
             iconColor: AppColors.positive,
@@ -230,7 +205,6 @@ class _DashboardPageState extends State<DashboardPage> {
             value: "+R\$ 5.800",
             valueColor: AppColors.positive,
           ),
-
           _transactionTile(
             icon: Icons.trending_down,
             iconColor: AppColors.negative,
@@ -239,15 +213,13 @@ class _DashboardPageState extends State<DashboardPage> {
             value: "-R\$ 55",
             valueColor: AppColors.negative,
           ),
-
           const SizedBox(height: 80),
         ],
       ),
     );
   }
 
-  // ================= COMPONENTS =================
-  static Widget _insightCard(String text) {
+  Widget _insightCard(String text) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -257,18 +229,18 @@ class _DashboardPageState extends State<DashboardPage> {
         border: Border.all(color: AppColors.primary.withOpacity(0.2)),
       ),
       child: Row(
-        children: const [
-          Icon(Icons.auto_awesome, color: AppColors.primary, size: 18),
-          SizedBox(width: 8),
+        children: [
+          const Icon(Icons.auto_awesome, color: AppColors.primary, size: 18),
+          const SizedBox(width: 8),
           Expanded(
-            child: Text("Insight aqui", style: TextStyle(color: Colors.white)),
+            child: Text(text, style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
     );
   }
 
-  static Widget _transactionTile({
+  Widget _transactionTile({
     required IconData icon,
     required Color iconColor,
     required String title,
