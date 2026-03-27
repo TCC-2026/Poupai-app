@@ -1,14 +1,62 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const Color bg = Color(0xFF0B0D14);
-  static const Color card = Color(0xFF132235);
-  static const Color cardDark = Color(0xFF1E293B);
+  // Dark Mode Colors
+  static const Color bgDark = Color(0xFF0B0D14);
+  static const Color cardDark = Color(0xFF132235);
+  static const Color surfaceDark = Color(0xFF1E293B);
+  static const Color textPrimaryDark = Colors.white;
+  static const Color textSecondaryDark = Colors.white54;
 
+  // Light Mode Colors
+  static const Color bgLight = Color(0xFFF8FAFC);
+  static const Color cardLight = Colors.white;
+  static const Color surfaceLight = Color(0xFFE2E8F0);
+  static const Color textPrimaryLight = Color(0xFF0F172A);
+  static const Color textSecondaryLight = Color(0xFF64748B);
+
+  // Shared / Brand Colors
   static const Color primary = Color(0xFF00E676);
   static const Color positive = Color(0xFF00E676);
   static const Color negative = Color(0xFFFF4D6D);
 
-  static const Color textPrimary = Colors.white;
-  static const Color textSecondary = Colors.white54;
+  // Getters para retrocompatibilidade (podem ser removidos após refatoração)
+  static Color get bg => bgDark;
+
+  // Theme Generation helper
+  static ThemeData getTheme(bool isDark) {
+    final brightness = isDark ? Brightness.dark : Brightness.light;
+    
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      primaryColor: primary,
+      scaffoldBackgroundColor: isDark ? bgDark : bgLight,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: primary,
+        brightness: brightness,
+        primary: primary,
+        onPrimary: isDark ? bgDark : Colors.white,
+        surface: isDark ? cardDark : cardLight,
+        onSurface: isDark ? textPrimaryDark : textPrimaryLight,
+        onSurfaceVariant: isDark ? textSecondaryDark : textSecondaryLight,
+        error: negative,
+      ),
+      cardTheme: CardThemeData(
+        color: isDark ? cardDark : cardLight,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      textTheme: TextTheme(
+        bodyLarge: TextStyle(color: isDark ? textPrimaryDark : textPrimaryLight),
+        bodyMedium: TextStyle(color: isDark ? textPrimaryDark : textPrimaryLight),
+        labelMedium: TextStyle(color: isDark ? textSecondaryDark : textSecondaryLight),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: isDark ? bgDark : bgLight,
+        foregroundColor: isDark ? textPrimaryDark : textPrimaryLight,
+        elevation: 0,
+      ),
+    );
+  }
 }

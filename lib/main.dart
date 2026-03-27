@@ -6,7 +6,11 @@ import 'features/auth/pages/login_page.dart';
 import 'features/auth/pages/signup_page.dart';
 import 'features/auth/pages/pagina_inicial.dart';
 import 'features/dashboard/pages/dashboard_page.dart';
+import 'core/constants/app_colors.dart';
+import 'core/services/theme_controller.dart';
 
+// Criamos o controlador global para ser acessado por toda a árvore
+final themeController = ThemeController();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,19 +36,23 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Poupaí',
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        primaryColor: const Color(0xFF00FF85),
-      ),
-      initialRoute: '/',
-      routes: {
-        '/': (context) => const PaginaInicial(),
-        '/login': (context) => const LoginPage(),
-        '/signup': (context) => const SignupPage(),
-        '/dashboard': (context) => const DashboardPage(),
+    return ListenableBuilder(
+      listenable: themeController,
+      builder: (context, _) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Poupaí',
+          theme: AppColors.getTheme(false),
+          darkTheme: AppColors.getTheme(true),
+          themeMode: themeController.themeMode,
+          initialRoute: '/',
+          routes: {
+            '/': (context) => const PaginaInicial(),
+            '/login': (context) => const LoginPage(),
+            '/signup': (context) => const SignupPage(),
+            '/dashboard': (context) => const DashboardPage(),
+          },
+        );
       },
     );
   }

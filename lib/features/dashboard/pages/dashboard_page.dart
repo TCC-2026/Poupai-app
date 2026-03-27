@@ -14,7 +14,6 @@ class _DashboardPageState extends State<DashboardPage> {
   int _currentIndex = 0;
   final authRepository = AuthRepository();
 
-  // Lista de telas que serão gerenciadas pelo IndexedStack
   late final List<Widget> _pages;
 
   @override
@@ -24,25 +23,26 @@ class _DashboardPageState extends State<DashboardPage> {
 
     _pages = [
       _HomeContent(user: user),
-      const Center(child: Text("Extratos", style: TextStyle(color: Colors.white))),
-      const Center(child: Text("Metas", style: TextStyle(color: Colors.white))),
-      const Center(child: Text("IA Coach", style: TextStyle(color: Colors.white))),
+      const Center(child: Text("Extratos")),
+      const Center(child: Text("Metas")),
+      const Center(child: Text("IA Coach")),
       const PerfilPage(),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return Scaffold(
-      backgroundColor: AppColors.bg,
       body: IndexedStack(
         index: _currentIndex,
         children: _pages,
       ),
       bottomNavigationBar: BottomNavigationBar(
-        backgroundColor: AppColors.bg,
-        selectedItemColor: AppColors.primary,
-        unselectedItemColor: Colors.white38,
+        backgroundColor: theme.colorScheme.surface,
+        selectedItemColor: theme.colorScheme.primary,
+        unselectedItemColor: theme.colorScheme.onSurfaceVariant,
         currentIndex: _currentIndex,
         type: BottomNavigationBarType.fixed,
         onTap: (index) {
@@ -62,8 +62,6 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 }
 
-// ================= COMPONENTE DA HOME =================
-// Refatorado para uma classe separada para manter o Dashboard limpo
 class _HomeContent extends StatelessWidget {
   final dynamic user;
   const _HomeContent({required this.user});
@@ -75,22 +73,24 @@ class _HomeContent extends StatelessWidget {
         children: [
           _header(context),
           const SizedBox(height: 20),
-          _body(),
+          _body(context),
         ],
       ),
     );
   }
 
   Widget _header(BuildContext context) {
-    final authRepository = AuthRepository();
+    final theme = Theme.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 50, 20, 30),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
+          colors: theme.brightness == Brightness.dark 
+            ? [const Color(0xFF0F2027), const Color(0xFF203A43), const Color(0xFF2C5364)]
+            : [const Color(0xFFE0EAFC), const Color(0xFFCFDEF3)],
         ),
-        borderRadius: BorderRadius.only(
+        borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(30),
           bottomRight: Radius.circular(30),
         ),
@@ -103,19 +103,19 @@ class _HomeContent extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const CircleAvatar(
-                    backgroundColor: Colors.black26,
-                    child: Icon(Icons.attach_money, color: Colors.white),
+                  CircleAvatar(
+                    backgroundColor: theme.brightness == Brightness.dark ? Colors.black26 : Colors.white54,
+                    child: Icon(Icons.attach_money, color: theme.brightness == Brightness.dark ? Colors.white : theme.colorScheme.primary),
                   ),
                   const SizedBox(width: 10),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text("Olá,", style: TextStyle(color: Colors.white70)),
+                      Text("Olá,", style: TextStyle(color: theme.brightness == Brightness.dark ? Colors.white70 : Colors.black54)),
                       Text(
                         user?.displayName ?? "Usuário",
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: theme.brightness == Brightness.dark ? Colors.white : Colors.black,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -123,27 +123,26 @@ class _HomeContent extends StatelessWidget {
                   ),
                 ],
               ),
-              
             ],
           ),
           const SizedBox(height: 30),
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.05),
+              color: theme.brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white12),
+              border: Border.all(color: theme.brightness == Brightness.dark ? Colors.white12 : Colors.black12),
             ),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("Saldo Total", style: TextStyle(color: Colors.white54)),
-                SizedBox(height: 10),
+                Text("Saldo Total", style: TextStyle(color: theme.brightness == Brightness.dark ? Colors.white54 : Colors.black54)),
+                const SizedBox(height: 10),
                 Text(
                   "R\$ 970,20",
                   style: TextStyle(
                     fontSize: 26,
-                    color: Colors.white,
+                    color: theme.brightness == Brightness.dark ? Colors.white : Colors.black,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -155,7 +154,11 @@ class _HomeContent extends StatelessWidget {
     );
   }
 
-  Widget _body() {
+  Widget _body(BuildContext context) {
+    final theme = Theme.of(context);
+    final onSurface = theme.colorScheme.onSurface;
+    final onSurfaceVariant = theme.colorScheme.onSurfaceVariant;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -163,33 +166,34 @@ class _HomeContent extends StatelessWidget {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
+            children: [
               Row(
                 children: [
-                  Icon(Icons.auto_awesome, color: AppColors.primary),
-                  SizedBox(width: 8),
+                  const Icon(Icons.auto_awesome, color: AppColors.primary),
+                  const SizedBox(width: 8),
                   Text(
                     "Insights da IA",
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: onSurface, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
-              Text("Ver mais", style: TextStyle(color: Colors.white38)),
+              Text("Ver mais", style: TextStyle(color: onSurfaceVariant)),
             ],
           ),
           const SizedBox(height: 10),
-          Container(height: 1, color: Colors.white10),
+          Container(height: 1, color: theme.dividerColor),
           const SizedBox(height: 10),
-          _insightCard("Você gastou menos este mês 🎉"),
-          _insightCard("Cuidado com alimentação"),
-          _insightCard("Considere investir"),
+          _insightCard(context, "Você gastou menos este mês 🎉"),
+          _insightCard(context, "Cuidado com alimentação"),
+          _insightCard(context, "Considere investir"),
           const SizedBox(height: 25),
-          const Text(
+          Text(
             "Últimas Transações",
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            style: TextStyle(color: onSurface, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 10),
           _transactionTile(
+            context,
             icon: Icons.trending_up,
             iconColor: AppColors.positive,
             title: "Salário",
@@ -198,6 +202,7 @@ class _HomeContent extends StatelessWidget {
             valueColor: AppColors.positive,
           ),
           _transactionTile(
+            context,
             icon: Icons.trending_down,
             iconColor: AppColors.negative,
             title: "Netflix",
@@ -211,28 +216,30 @@ class _HomeContent extends StatelessWidget {
     );
   }
 
-  Widget _insightCard(String text) {
+  Widget _insightCard(BuildContext context, String text) {
+    final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardDark,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
           const Icon(Icons.auto_awesome, color: AppColors.primary, size: 18),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(text, style: const TextStyle(color: Colors.white)),
+            child: Text(text, style: TextStyle(color: theme.colorScheme.onSurface)),
           ),
         ],
       ),
     );
   }
 
-  Widget _transactionTile({
+  Widget _transactionTile(
+    BuildContext context, {
     required IconData icon,
     required Color iconColor,
     required String title,
@@ -240,11 +247,12 @@ class _HomeContent extends StatelessWidget {
     required String value,
     required Color valueColor,
   }) {
+    final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardDark,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -252,7 +260,7 @@ class _HomeContent extends StatelessWidget {
           Icon(icon, color: iconColor),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(title, style: const TextStyle(color: Colors.white)),
+            child: Text(title, style: TextStyle(color: theme.colorScheme.onSurface)),
           ),
           Text(value, style: TextStyle(color: valueColor)),
         ],
