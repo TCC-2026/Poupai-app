@@ -1,0 +1,883 @@
+﻿Eric Henrique Pereira | RA 115211
+
+Lucas Sartorelli Leinatti | RA 113515
+
+Luiz Guilherme Botelho da Silva | RA 110259
+
+Thiago Vinícius Olivério | RA 114494
+
+Vital Vieira da Silva Junior | RA 114787
+
+
+  
+
+
+
+
+
+Desenvolvimento de um Sistema de Gestão Financeira Pessoal com Inteligência Artificial  
+
+
+
+
+
+
+
+
+        
+
+
+
+
+
+
+
+
+
+
+Projeto apresentado ao Comitê de Ética em Pesquisa e Mérito Científico do Centro Universitário da Fundação Hermínio Ometto, como parte integrante da avaliação do curso de Sistemas de Informação.
+
+
+
+
+ORIENTADOR: Prof. Dr. Sergio Luis Antonello. 
+
+
+
+
+
+
+
+
+
+
+
+
+ARARAS/SP
+09/2025
+
+
+
+
+1 – Resumo
+
+
+O endividamento e a inadimplência têm se intensificado no Brasil, refletindo a falta de educação financeira e comprometendo a estabilidade econômica de grande parte da população. Essa realidade evidencia a necessidade de soluções acessíveis que auxiliem na organização e no controle das finanças pessoais. Diante disso, o projeto propõe o desenvolvimento de um aplicativo móvel voltado à educação financeira e à redução do endividamento. A iniciativa é justificada pela ampla utilização de dispositivos móveis e pelo potencial do aplicativo em promover maior autonomia e responsabilidade financeira entre os usuários. O objetivo é criar uma ferramenta que permita registrar e visualizar gastos, além de integrar inteligência artificial para gerar análises e recomendações personalizadas sobre controle de despesas e investimentos. A metodologia adotada envolve uma revisão bibliográfica para embasamento teórico, sessões de brainstorming para definição de requisitos e um ciclo de desenvolvimento incremental, utilizando tecnologias como Flutter, Node.js e Firebase. Espera-se, ao final, disponibilizar um aplicativo funcional que auxilia o usuário na tomada de decisões financeiras mais conscientes, contribuindo para a redução da inadimplência e o fortalecimento da educação financeira.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+1 – Introdução 
+
+
+A educação financeira e a gestão de recursos pessoais têm se tornado pautas cada vez mais relevantes no debate socioeconômico nacional, sobretudo diante do crescimento recorde da população inadimplente. Segundo Bergmann (2014)[a][b], entre os principais fatores que afetam especialmente as gerações Millennials e Z destacam-se a falta de formação financeira adequada e o aumento constante do custo de vida.
+O fácil acesso ao crédito, somado ao consumo exacerbado estimulado pela digitalização e pelas redes sociais, intensifica o endividamento da população. O uso frequente do cheque especial, a contratação de empréstimos e o parcelamento excessivo de compras acabam mascarando o custo real, elevado por juros e tarifas, conforme aponta Pagliato (2025).
+De acordo com a FEBRABAN (2025), grande parte da população admite possuir pouco ou nenhum conhecimento sobre gestão financeira. Nesse cenário, o debate ganha força não apenas para atuar na raiz do problema, oferecendo uma formação básica aos cidadãos, mas também para disponibilizar ferramentas que auxiliem no mapeamento de dívidas e despesas mensais, além da elaboração de planos para sua quitação.
+Dessa forma, este projeto propõe o desenvolvimento de uma aplicação mobile voltada à visualização, mapeamento e gestão de finanças pessoais com o apoio de inteligência artificial, buscando também desempenhar um papel educacional, promovendo conhecimento com o objetivo de gerar responsabilidade e autonomia. A plataforma permitirá que o usuário registre suas receitas e despesas, acompanhe essas informações de forma clara e objetiva, receba orientações sobre finanças e investimentos, defina metas financeiras e tenha acesso a sugestões personalizadas para alcançá-las.
+
+
+
+
+2 – Questão de Pesquisa
+
+
+2.1 – Problema
+A falta de estímulo educacional aliado a ausência de ferramentas educativas que são acessíveis, fáceis e possibilitadoras para a gestão financeira comum contribuem para o aumento recorde da inadimplência da população brasileira, gerando impactos significativos a médio e longo prazo.
+
+
+2.2 – Pergunta Problema
+Como contribuir para o auxílio na mitigação de dívidas da população garantindo visualização clara e objetiva de sua situação financeira além de estimular o aprendizado, responsabilidade e planejamento para o atingimento de metas?
+
+
+3 – Justificativa
+O número recorde de inadimplentes em 2025, aliado à insuficiente formação financeira e ao mascaramento do endividamento por meio de créditos e parcelamentos, evidencia a necessidade de uma aplicação voltada à visualização e ao mapeamento claro da situação financeira dos usuários.
+A proposta destina-se tanto a indivíduos inadimplentes quanto àqueles que buscam maior controle sobre suas finanças pessoais. Além de proporcionar um panorama real da condição econômica, a aplicação assume caráter educativo ao oferecer, por meio de Inteligência Artificial, sugestões relacionadas a metas, investimentos e estratégias para o cumprimento dos objetivos previamente estabelecidos.
+Adicionalmente, o projeto contribui para o cumprimento do ODS 8 – Trabalho Decente e Crescimento Econômico, uma vez que, conforme aponta Rodrigues (2024), o avanço do endividamento e da inadimplência compromete a capacidade de investimento das famílias, impactando diretamente o Produto Interno Bruto e, por consequência, o desenvolvimento sustentável nacional.
+
+
+4 – Objetivos
+
+
+4.1 – Objetivo Geral
+Desenvolver um aplicativo móvel acessível e intuitivo para gestão financeira pessoal, que registre receitas e despesas, auxilie no controle de gastos e metas, e utilize Inteligência Artificial para identificar o perfil do usuário, oferecer orientações e promover educação financeira prática.
+
+
+4.2 – Objetivo Específico
+* Realizar um estudo acerca do tema do endividamento buscando compreender fatores resultantes e possíveis soluções.
+* Levantar os requisitos e regras de negócio da aplicação móvel.
+* Desenvolver um aplicativo móvel capaz de receber receitas e despesas de uso simplificado.
+* Integrar módulos adicionais que possuam insights educativos sobre finanças e o uso de Inteligência Artificial para auxiliar o usuário no cumprimento de determinadas metas e savings.
+* Apresentar segurança e privacidade dos dados do usuário.
+* Realizar testes e validações da aplicação para garantir robustez, fluidez e estabilidade da aplicação.
+
+
+5 – Revisão bibliográfica
+
+
+5.1 Endividamento e Inadimplência
+A inadimplência das famílias brasileiras tem se intensificado no último ano, configurando-se como reflexo de uma economia estagnada sem aumento real dos salários, facilidade ao crédito e custo de vida elevado, aponta Bergmann(2025). Esse cenário consolidou-se como um terreno fértil para a expansão do número de indivíduos endividados, em casos mais críticos, inadimplentes.
+A inadimplência, por sua vez, corresponde ao descumprimento das obrigações financeiras previamente assumidas. Conforme dados da Confederação Nacional de Dirigentes Lojistas (CNDL, 2025), no último ano observou-se um aumento de 4,59% no número de inadimplentes, com variações pouco significativas entre os períodos analisados e projeções pouco favoráveis quanto à possibilidade de reversão desse quadro no curto prazo.
+Cumpre destacar que tanto o endividamento quanto a inadimplência exercem influência indireta sobre o Produto Interno Bruto (PIB), sobretudo quando articulados a fatores como a inflação persistente, a instabilidade econômica e a manutenção de elevadas taxas de juros. Diversos elementos contribuem para a consolidação desse fenômeno, entre os quais se destacam o baixo nível de educação financeira da população, a ampla disseminação do cartão de crédito e a consequente facilidade de sua utilização, além da popularização do acesso ao crédito de modo geral. Nesse sentido, Donadio et al. (2012) salientam que tais condições tendem a favorecer a elevação dos índices de endividamento e inadimplência no país.
+
+
+5.2  Desenvolvimento para dispositivos móveis
+O desenvolvimento de software para dispositivos móveis tornou-se um dos pilares da tecnologia hoje em dia, focando na criação de aplicações para smartphones e tablets que pertencem a quase todos os aspectos da vida moderna. Dominado principalmente pelos sistemas operacionais Android (Google) e iOS (Apple), esse campo exige que os desenvolvedores considerem as particularidades de hardware, os tamanhos de tela variados e os diferentes contextos de uso. A engenharia de software para sistemas móveis, portanto, evoluiu para um processo especializado, demandando metodologias e práticas que atendam a um ciclo de vida de produto mais rápido e a uma interação direta e frequente com o usuário final, como aponta a revisão sistemática de Souza et al. (2012), que destaca a necessidade de processos adaptados a essas novas demandas.
+As abordagens para a construção de aplicativos móveis podem ser divididas em três categorias principais: nativa, híbrida e web. O desenvolvimento nativo envolve a criação de um aplicativo específico para cada plataforma (usando linguagens como Kotlin para Android e Swift para iOS, por exemplo), o que resulta no melhor desempenho e acesso total aos recursos do dispositivo. Em contrapartida, as abordagens híbridas e web apps utilizam tecnologias como HTML5, CSS e JavaScript para criar uma base de código única que funciona em múltiplas plataformas, embora com possíveis limitações de performance. Como destacado por Vieira et al. (2021) em sua análise comparativa, a escolha entre essas abordagens é uma decisão estratégica que envolve um balanço entre custo de desenvolvimento, tempo de lançamento no mercado, desempenho desejado e a necessidade de acesso a funcionalidades específicas do hardware.
+Olhando para o futuro e os desafios atuais, a otimização da experiência do usuário (UX), a segurança dos dados e o gerenciamento de desempenho continuam sendo preocupações centrais. Frameworks multiplataforma modernos surgiram para tentar unir o melhor dos mundos nativo e híbrido, oferecendo alta performance a partir de uma base de código única. O Flutter, do Google, é um exemplo proeminente dessa tendência, permitindo a criação de interfaces ricas e compiladas nativamente. Um estudo de Santos e Gomes (2020) sobre o Flutter evidencia como essa tecnologia representa uma evolução no desenvolvimento híbrido, abordando muitas das críticas de desempenho de gerações anteriores e consolidando-se como uma alternativa viável para projetos que exigem agilidade sem sacrificar a qualidade da aplicação final.
+5.3 Trabalhos relacionados
+        De acordo com Martins (2023), os aplicativos de gestão financeira já superam o simples controle de gastos. O texto visa mostrar como essas plataformas se tornaram verdadeiros hubs financeiros, integrando diversos serviços como investimentos, contratação de seguros, solicitação de empréstimos e outras funcionalidades, proporcionando uma experiência financeira mais completa aos usuários.
+Ademais, o artigo de Naskar (2024) apresenta a  Inteligência Artificial se tornando o foco principal no desenvolvimento de aplicativos financeiros. São apontados assistentes virtuais que não apenas verificam as despesas, mas também oferecem aconselhamento financeiro exclusivo, fazem previsões de dificuldades financeiras e auxiliam na tomada de decisões de investimento, mudando a forma de interação do usuário com suas finanças.
+Mais afundo nesse meio, Clavis (2024) exibe temas sobre segurança da informação traz à tona o termo das fintechs, que são empresas que usam tecnologia para inovar e simplificar o mercado financeiro. Seu principal desafio é balancear a gigante necessidade de segurança da informação, por serem alvos constantes de ciberataques, com a rigorosa conformidade às regulações do Banco Central e à LGPD, tudo isso para garantir a confiança do cliente.
+Paralelamente Awari (2024) aborda os obstáculos recorrentes no ciclo de vida do desenvolvimento de aplicativos para o setor financeiro. Tópicos como a necessidade de escalabilidade para um aumento do número de usuários, a garantia de uma experiência de usuário impecável e a constante atualização para atender às novas demandas do mercado e da regulação são discutidos como pontos críticos para o sucesso de um projeto fintech.
+
+
+6 – Material e Método
+
+
+6.1 Pesquisa
+A etapa de pesquisa deste trabalho foi desenvolvida por meio da técnica de revisão bibliográfica. Segundo Flor et al. (2022), as revisões de literatura integram a pesquisa científica ao possibilitar uma análise aprofundada de um campo teórico específico, reunindo diferentes saberes, contribuições e enfoques que enriquecem a compreensão da área estudada. Esse tipo de abordagem possibilita não apenas a consolidação do conhecimento já produzido, mas também a compreensão das lacunas existentes e das potenciais direções para novos estudos, fortalecendo a fundamentação do tema investigado.
+
+
+
+
+
+
+6.2 Análise e Elicitação de Requisitos
+Segundo Leite (1994, citado por Moraes, 2008), a elicitação de requisitos consiste em identificar os fatos que compõem os requisitos do sistema e prover o entendimento mais completo do que é demandado. É o processo de consolidar as solicitações.
+Entre as técnicas disponíveis, destaca-se o brainstorming, amplamente utilizado nessa etapa, por permitir que ideias sejam expressadas de forma livre e criativa. O objetivo dessa abordagem é gerar um elevado número de possíveis requisitos, que são posteriormente analisados, organizados e refinados pela equipe de desenvolvimento. Além disso, o brainstorming favorece a participação coletiva e o surgimento de soluções inovadoras que poderiam não ser identificadas por métodos mais formais de coleta de informações.
+O brainstorming é uma técnica que deve ser feita normalmente junto aos stakeholders propondo funcionalidades que passariam a caracterizar o sistema, Gudwin (2015).
+        No contexto deste trabalho, a aplicação do brainstorming será realizada por meio de reuniões focadas com um grupo selecionado de stakeholders (integrantes do grupo e possíveis usuários), que representam os diferentes perfis de usuários e os interesses do projeto. Durante essas conversas, será apresentado o objetivo central do sistema e, em seguida, os participantes serão incentivados a sugerir funcionalidades, melhorias e características que considerem importantes ou inovadoras, sem restrições de viabilidade técnica ou tempo de execução.
+Após a coleta, o resultado bruto do brainstorming passará por uma fase de refinamento. As ideias geradas serão categorizadas, discutidas quanto à sua relevância para os objetivos principais do projeto e priorizadas utilizando uma abordagem combinada de critérios, como valor para o usuário e alinhamento da equipe. Esse processo resultará em um conjunto consolidado de requisitos essenciais, que serão então formalmente documentados e validados para guiar o desenvolvimento do produto.
+
+
+6.3 Ciclo de Vida
+O ciclo de vida de software interativo caracteriza-se pela construção incremental e pela validação contínua do sistema em ciclos curtos de desenvolvimento. Segundo Pressman e Maxim (2016), O modelo incremental (Figura 1) combina os fluxos de processo linear e paralelo dos elementos. Nessa abordagem, as etapas de análise, projeto, implementação e testes não ocorrem de forma linear, mas de maneira iterativa, permitindo a revisão e o aprimoramento contínuo do produto.Esse modelo favorece a flexibilidade, a adaptação às mudanças. 
+Entre os benefícios do ciclo de vida interativo, destacam-se a modularidade e o uso de prototipagem para validação de ideias. Nesse contexto, conceitos como Minimum Viable Product (MVP) podem ser aplicados, uma vez que permitem que módulos essenciais sejam entregues primariamente formando um produto base antes de contemplar funções avançadas.
+Figura 1 -  Modelo Incremental
+  
+
+Fonte: Pontes, B., Aleixo, F. & Minora, L. (2007).
+
+
+6.4 Tecnologias Empregadas
+
+
+6.4.1 Linguagens de Programação
+O desenvolvimento do projeto mobile será fundamentado no uso de linguagens e frameworks modernos, visando garantir escalabilidade, desempenho e interoperabilidade entre os componentes do sistema. Nesse sentido, adotou-se o Dart em conjunto com o framework Flutter, ambos criados pelo Google, cuja principal característica é a capacidade de desenvolver aplicações multiplataforma com um único código-base, permitindo a compilação nativa tanto para dispositivos Android quanto iOS. Essa abordagem reduz o tempo de desenvolvimento e manutenção, além de garantir consistência na interface do usuário.
+No âmbito do backend, utilizara-se o Node.js, ambiente de execução baseado em JavaScript que possibilita o processamento assíncrono e orientado a eventos. Por meio do Node.js, será possível estruturar serviços e integrações do sistema de maneira eficiente, principalmente no que se refere à comunicação entre a aplicação e as bases de dados.
+
+
+6.4.2 Inteligência Artificial
+Com a crescente adoção de técnicas de Inteligência Artificial (IA) em sistemas móveis, o projeto incorporou recursos da família Gemini, desenvolvida pelo Google DeepMind. O Gemini API e a plataforma Vertex AI serão empregados como suporte ao processamento de linguagem natural e geração de respostas inteligentes. Essas tecnologias permitem expandir a experiência do usuário ao proporcionar interações mais dinâmicas e personalizadas dentro da aplicação. Além disso, a integração entre os modelos de IA e o ecossistema do Firebase possibilita análises preditivas e recomendações contextualizadas, alinhando-se às demandas atuais por soluções digitais inteligentes.
+
+
+
+
+
+
+6.4.3 Firebase
+O projeto adotará a plataforma Google Firebase que conta com diversas funções. A Tabela 1 destaca cada uma delas e sua aplicabilidade.
+
+
+
+
+
+
+
+
+Tabela 1 - Serviços e Aplicações da plataforma Firebase
+
+
+Serviço
+	Função
+	Proveitos
+	Authentication
+	Autenticação de usuários com múltiplos provedores de login
+	Garante segurança e facilidade de acesso dos usuários
+	Database
+	Banco de dados NoSQL em tempo real
+	Permite alta escalabilidade e sincronização eficiente entre cliente e servidor
+	Cloud Functions
+	Execução de funções serverless
+	Reduz a complexidade na manutenção de servidores dedicados e automatiza processos de backend
+	Cloud Messaging
+	Envio e gerenciamento de notificações push
+	Promove maior engajamento do usuário e comunicação direta com dispositivos
+	Analytics
+	Monitoramento de métricas de uso
+	Fornece dados estratégicos para tomada de decisões e melhorias na aplicação
+	Integração com Vertex AI
+	Incorporação de recursos de inteligência artificial e aprendizado de máquina
+	Amplia capacidades analíticas, possibilitando análises preditivas e personalização avançada
+	
+
+Fonte: Próprios autores
+
+
+
+
+6.4.5 Ambientes
+No processo de desenvolvimento, algumas ferramentas desempenharão papel estratégico no aumento da produtividade e no gerenciamento do projeto. O Visual Studio Code (VSCode) será o ambiente de desenvolvimento integrado (IDE) escolhido, em virtude de sua leveza, extensibilidade e suporte a múltiplas linguagens.
+Para organização das atividades e gerenciamento de tarefas, utilizara-se o Trello, software baseado na metodologia Kanban que permite o acompanhamento visual do progresso e a definição de prioridades no fluxo de trabalho.
+Por fim, o GitHub será adotado para o versionamento de código, proporcionando controle de versões, colaboração entre desenvolvedores e integração contínua. Essa escolha assegurou maior segurança no desenvolvimento e manutenção da aplicação, além de facilitar a rastreabilidade de alterações ao longo do projeto.
+
+
+6.5 Desenvolvimento da aplicação
+Para a construção deste software, será adotado o Modelo de Processo Incremental. A estratégia consiste em dividir o projeto em três módulos de desenvolvimento, cada um com um conjunto específico de funcionalidades, garantindo que o sistema evolua de uma base sólida até seus recursos mais avançados. Segundo Pressman e Maxim (2016), ao adotar um modelo incremental, é comum que o primeiro incremento represente uma versão essencial do produto. Ou seja, os requisitos fundamentais são atendidos inicialmente.
+Dessa maneira, o primeiro módulo será desenvolvido com foco no desenvolvimento das funcionalidades críticas, que compõem o núcleo do sistema. Serão implementados o sistema de cadastro e login de usuários, bem como as interfaces para a entrada e visualização de dados brutos. Esta etapa entregará uma versão essencial e funcional do produto, um MVP.
+O segundo módulo expandirá o sistema com funcionalidades adicionais, como a geração de relatórios personalizados e um painel de controle interativo. O objetivo é refinar a usabilidade e agregar mais valor à manipulação dos dados.
+Finalmente, o terceiro módulo será dedicado à implementação e integração do componente de Inteligência Artificial. Esta fase final consolidará o principal diferencial do projeto, utilizando a base de dados já estruturada para realizar análises inteligentes e apresentar os resultados ao usuário.
+
+
+6.6 Validação
+A validação será realizada por meio da metodologia de casos de uso. Serão definidos cenários específicos do sistema, com suas respectivas entradas e saídas esperadas. A partir disso, os resultados obtidos serão comparados com os esperados, permitindo a análise e verificação da eficácia do sistema, bem como a conclusão sobre o sucesso ou não do processo de validação.
+
+
+7 - Resultados esperados
+        Com a conclusão do projeto espera-se que todos os objetivos indicados no projeto sejam alcançados de acordo com o cronograma e metas supracitadas. Resultando nos seguintes pontos:
+● Funcionalidade e acessibilidade: Ao final do projeto têm-se como objetivo entregar um aplicativo mobile completo com todos os requisitos atendidos, de fácil funcionamento e acessível para todos os públicos.
+● Conscientização do usuário: Ferramentas e métodos presentes do software que contribuam com o desenvolvimento da conscientização de quem o utiliza na área de gestão financeira pessoal.
+● Inteligência Artificial em benefício do usuário: Inteligência artificial utilizada para auxiliar o usuário, clareando e simplificando as informações geradas para fácil entendimento dos dados apresentados.
+        
+        De forma geral, o projeto busca ser mais que um simples aplicativo de gestão financeira. O objetivo é fornecer um software que capacite o usuário a tomar decisões mais conscientes em relação aos seus gastos e recebimentos. Unificando a acessibilidade à inteligência artificial que trata os dados e apresenta ao usuário. Resultando em um cliente mais consciente e atualizado sobre suas finanças.
+
+
+8 – Cronograma
+
+
+Ano
+	2025
+	2026
+	Mês
+	8
+	9
+	10
+	11
+	12
+	1
+	2
+	3
+	4
+	5
+	6
+	7
+	8
+	9
+	10
+	11
+	12
+	Escolha do tema
+	X
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Elaboração do orientador
+	X
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Reunião com o orientador
+	
+
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	Levantamento bibliográfico
+	X
+	X
+	X
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Elaboração do projeto de pesquisa
+	X
+	X
+	X
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Envio do Pré-TCC ao CEP
+	
+
+	
+
+	X
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Coleta de Dados
+	
+
+	
+
+	
+
+	X
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Desenvolvimento da arquitetura 
+	
+
+	
+
+	
+
+	X
+	X
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Apresentação pré projeto
+	
+
+	
+
+	
+
+	
+
+	X
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Elaboração da documentação
+	
+
+	
+
+	
+
+	
+
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Desenvolvimento da aplicação
+	
+
+	
+
+	
+
+	
+
+	X
+	X
+	X
+	X
+	X
+	X
+	X
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	Testes do software
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	X
+	X
+	X
+	X
+	
+
+	
+
+	
+
+	
+
+	Refinamento do trabalho escrito
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	X
+	X
+	X
+	X
+	
+
+	
+
+	Implantação e coleta de dados
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	X
+	X
+	X
+	
+
+	
+
+	Refinamento e manutenção do software
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	X
+	X
+	X
+	
+
+	
+
+	Entrega final
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	X
+	
+
+	Defesa do TCC
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	X
+	
+
+
+
+9 – Descrição Orçamentária
+
+
+Não há gastos envolvidos na execução desse projeto.
+
+
+
+
+10- Publicação do Trabalho
+
+
+O trabalho será apresentado no Congresso Científico da FHO em 2025.
+
+
+11– REFERÊNCIAS BIBLIOGRÁFICAS 
+
+
+AWARI. Desenvolvimento de software para fintechs: desafios e oportunidades. Blog Programação Awari, 20 abr. 2024. Disponível em: https://awari.com.br/desenvolvimento-de-software-para-fintechs-desafios-e-oportunidades/. Acesso em: 23 set. 2025.
+BERGMANN, Daniel. Famílias brasileiras acumulam mais dívidas e inadimplência avança em 2025. Rádio USP. Disponível em: https://jornal.usp.br/radio-usp/familias-brasileiras-acumulam-mais-dividas-e-inadimplencia-avanca-em-2025/. Acesso em: 23 out. 2025.
+CLAVIS SEGURANÇA DA INFORMAÇÃO. Segurança em fintechs: regulação e desafios exclusivos. Clavis, 2 fev. 2024. Disponível em: https://clavis.com.br/seguranca-em-fintechs-regulacao-e-desafios-exclusivos/. Acesso em: 23 set. 2025.
+CNDL BRASIL. Com recorde histórico, inadimplência atinge 70,29 milhões de consumidores em abril, aponta CNDL/SPC Brasil. CNDL, 14 maio 2025. Disponível em: https://site.cndl.org.br/com-recorde-historico-inadimplencia-atinge-7029-milhoes-de-consumidores-em-abril-aponta-cndlspc-brasil/. Acesso em: 16 out. 2025.
+DONADIO, R.; CAMPANÁRIO, M. de A.; RANGEL, A. de S. O papel da alfabetização financeira e do cartão de crédito no endividamento dos consumidores brasileiros. Remark - Revista Brasileira de Marketing, v. 11, n. 1, 2012. Disponível em: https://periodicos.uninove.br/remark/article/view/12510. Acesso em: 25 set. 2025.
+FEDERAÇÃO BRASILEIRA DE BANCOS. Maioria dos brasileiros admite entender pouco de educação financeira, mostra pesquisa. Portal Febraban, 19 set. 2025. Disponível em: https://portal.febraban.org.br/noticia/4324/pt-br/. Acesso em: 23 set. 2025.
+FLOR, Tainá de Oliveira et al. Revisões de literatura como métodos de pesquisa: aproximações e divergências. In: CONGRESSO NACIONAL DE PESQUISA E ENSINO EM CIÊNCIAS (CONAPESC), 6., 2022, Campina Grande. Anais... Campina Grande: Realize Editora, 2022.
+GUDWIN, Ricardo R. Engenharia de Software: uma visão prática. 2. ed. Campinas: DCA-FEEC-UNICAMP, 2015.
+LIMA, Alana D.; FERREIRA, Fabiano M. R.; SILVA, Wesley V. da. Letramento financeiro e o uso de aplicativos para gestão de finanças pessoais. Remark – Revista Brasileira de Marketing, v. 10, n. 2, p. 1–19, maio/ago. 2021. Disponível em: https://periodicos.uninove.br/remark/article/view/12510. Acesso em: 23 set. 2025.
+MARTINS, Danylo. Aplicativos avançam em gestão financeira e ampliam oferta de serviços. Fintechs e Startups. Febraban Tech, 18 jul. 2023. Disponível em: https://febrabantech.febraban.org.br/temas/fintechs-e-startups/aplicativos-avancam-em-gestao-financeira-e-ampliam-oferta-de-servicos. Acesso em: 23 set. 2025.
+MORAES, Edson Andrade. Utilização de uma estratégia para identificação de fontes de informação na fase de elicitação. Dissertação (Mestrado em Informática) – Programa de Pós-Graduação em Informática, Pontifícia Universidade Católica do Rio de Janeiro, Rio de Janeiro, 2008. Disponível em: https://www.maxwell.vrac.puc-rio.br/15760/15760_3.PDF. Acesso em: 1 out. 2025.
+NASKAR. O futuro das finanças pessoais: gerenciando seu dinheiro com companheiros virtuais de IA. Tecnologia, Naskar, 2024. Disponível em: https://sejanaskar.com.br/o-futuro-das-financas-pessoais-gerenciando-seu-dinheiro-com-companheiros-virtuais-de-ia. Acesso em: 23 set. 2025.
+PAGLIATO, Wagner. Mais brasileiros acessam bancos digitais, mas crédito fácil eleva riscos de endividamento. Notícias Cruzeiro do Sul Educacional, 14 jun. 2024. Disponível em: https://noticias.cruzeirodosuleducacional.edu.br/mais-brasileiros-acessam-bancos-digitais-mas-credito-facil-eleva-riscos-de-endividamento/. Acesso em: 23 set. 2025.
+PONTES, B.; ALEIXO, F.; MINORA, L. Processo Acadêmico Simplificado: uma proposta de processo para o CEFET-RN/DATINF. 2007.
+PRESSMAN, Roger S.; MAXIM, Bruce R. Engenharia de Software: uma abordagem profissional. 8. ed. Porto Alegre: AMGH, 2016.
+RODRIGUES, Lucas Ribeiro. O impacto do endividamento das pessoas no PIB brasileiro. 2024. Trabalho de Conclusão de Curso (Graduação em Administração) – Centro Socioeconômico, Universidade Federal de Santa Catarina, Florianópolis, 2024.
+SANTOS, L. E. S.; GOMES, I. C. Um estudo sobre o desenvolvimento de aplicações móveis híbridas com Flutter. Revista de Informática Aplicada, v. 16, n. 2, p. 74–85, 2020.
+SOMMERVILLE, Ian. Engenharia de Software. 9. ed. São Paulo: Pearson Addison Wesley, 2011.
+SORIMA NETO, João. Número de empresas inadimplentes no país bate recorde e chega a 8 milhões, diz Serasa Experian. O Globo, 12 set. 2025. Disponível em: https://oglobo.globo.com/economia/noticia/2025/09/12/numero-de-empresas-inadimplentes-no-pais-bate-recorde-e-chega-a-8-milhoes-diz-serasa-experian.ghtml. Acesso em: 23 set. 2025.
+SOUZA, S. R. S. et al. Uma revisão sistemática sobre o processo de desenvolvimento de software para dispositivos móveis. In: SIMPÓSIO BRASILEIRO DE QUALIDADE DE SOFTWARE, 11., 2012, Fortaleza. Anais... Porto Alegre: Sociedade Brasileira de Computação, 2012.
+VIEIRA, V. et al. Desenvolvimento de aplicações para dispositivos móveis: uma análise comparativa entre as abordagens nativa, híbrida e web. Revista Latino-Americana de C&T Emergentes, v. 2, n. 1, p. 1–13, 2021.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[a]Aqui vocês trazem uma referência de 10 anos.
+Para completar essa, seria interessante conseguirem mais uma que seja mais atualizada.
+[b]Completaremos na próxima sprint posterior ao CEP

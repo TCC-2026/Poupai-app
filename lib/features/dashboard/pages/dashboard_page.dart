@@ -1,18 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../auth/repositories/auth_repository.dart';
-
-class AppColors {
-  static const bg = Color(0xFF0B0D14);
-  static const card = Color(0xFF132235);
-  static const cardDark = Color(0xFF1E293B);
-
-  static const primary = Color(0xFF00E676);
-  static const positive = Color(0xFF00E676);
-  static const negative = Color(0xFFFF4D6D);
-
-  static const textPrimary = Colors.white;
-  static const textSecondary = Colors.white54;
-}
+import '../../transactions/models/transaction_model.dart';
+import '../../transactions/repositories/transaction_repository.dart';
+import '../../transactions/pages/transactions_page.dart';
+import '../../transactions/pages/add_transaction_page.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -25,6 +17,7 @@ class _DashboardPageState extends State<DashboardPage> {
   int _currentIndex = 0;
 
   final authRepository = AuthRepository();
+  final transactionRepository = TransactionRepository();
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +25,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
     final pages = [
       _homePage(user),
-      const Center(
-        child: Text("Extratos", style: TextStyle(color: Colors.white)),
-      ),
+      const TransactionsPage(),
       const Center(
         child: Text("Metas", style: TextStyle(color: Colors.white)),
       ),
@@ -48,45 +39,82 @@ class _DashboardPageState extends State<DashboardPage> {
 
     return Scaffold(
       backgroundColor: AppColors.bg,
-
-      bottomNavigationBar: BottomNavigationBar(
-        backgroundColor: AppColors.bg,
-        selectedItemColor: AppColors.primary,
-        unselectedItemColor: Colors.white38,
-        currentIndex: _currentIndex,
-        type: BottomNavigationBarType.fixed,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Início"),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.sync_alt),
-            label: "Extratos",
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.flag), label: "Metas"),
-          BottomNavigationBarItem(icon: Icon(Icons.auto_awesome), label: "IA"),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Perfil"),
-        ],
-      ),
-
       body: pages[_currentIndex],
+      floatingActionButton: _currentIndex == 0
+          ? FloatingActionButton(
+              backgroundColor: AppColors.primary,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const AddTransactionPage()),
+                );
+              },
+              child: const Icon(Icons.add, color: Colors.black),
+            )
+          : null,
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Colors.white10, width: 0.5)),
+        ),
+        child: BottomNavigationBar(
+          backgroundColor: AppColors.bg,
+          selectedItemColor: AppColors.primary,
+          unselectedItemColor: Colors.white38,
+          currentIndex: _currentIndex,
+          type: BottomNavigationBarType.fixed,
+          selectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          unselectedLabelStyle: const TextStyle(fontSize: 12),
+          onTap: (index) {
+            setState(() {
+              _currentIndex = index;
+            });
+          },
+          items: const [
+            BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: "Início"),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.sync_alt),
+              label: "Extratos",
+            ),
+            BottomNavigationBarItem(icon: Icon(Icons.track_changes), label: "Metas"),
+            BottomNavigationBarItem(icon: Icon(Icons.auto_awesome_outlined), activeIcon: Icon(Icons.auto_awesome), label: "IA"),
+            BottomNavigationBarItem(icon: Icon(Icons.person_outline), activeIcon: Icon(Icons.person), label: "Perfil"),
+          ],
+        ),
+      ),
     );
   }
 
   // ================= HOME =================
   Widget _homePage(user) {
-    return SingleChildScrollView(
-      child: Column(
-        children: [_header(user), const SizedBox(height: 20), _body()],
-      ),
+    return StreamBuilder<List<TransactionModel>>(
+      stream: transactionRepository.getCombinedTransactions(),
+      builder: (context, snapshot) {
+        final transactions = snapshot.data ?? [];
+        
+        double balance = 0;
+        for (var tx in transactions) {
+          if (tx.type == TransactionType.income) {
+            balance += tx.value;
+          } else {
+            balance -= tx.value;
+          }
+        }
+
+        return SingleChildScrollView(
+          child: Column(
+            children: [
+              _header(user, balance),
+              const SizedBox(height: 20),
+              _body(transactions.take(5).toList())
+            ],
+          ),
+        );
+      },
     );
   }
 
   // ================= HEADER =================
-  Widget _header(user) {
+  Widget _header(user, double balance) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 50, 20, 30),
@@ -155,14 +183,14 @@ class _DashboardPageState extends State<DashboardPage> {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: Colors.white12),
             ),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("Saldo Total", style: TextStyle(color: Colors.white54)),
-                SizedBox(height: 10),
+                const Text("Saldo Total", style: TextStyle(color: Colors.white54)),
+                const SizedBox(height: 10),
                 Text(
-                  "R\$ 970,20",
-                  style: TextStyle(
+                  "R\$ ${balance.toStringAsFixed(2)}",
+                  style: const TextStyle(
                     fontSize: 26,
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -177,7 +205,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   // ================= BODY =================
-  Widget _body() {
+  Widget _body(List<TransactionModel> latestTransactions) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -210,35 +238,41 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(height: 10),
 
           _insightCard("Você gastou menos este mês 🎉"),
-          _insightCard("Cuidado com alimentação"),
-          _insightCard("Considere investir"),
 
           const SizedBox(height: 25),
 
-          const Text(
-            "Últimas Transações",
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                "Últimas Transações",
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              ),
+              TextButton(
+                onPressed: () => setState(() => _currentIndex = 1),
+                child: const Text("Ver tudo", style: TextStyle(color: AppColors.primary)),
+              ),
+            ],
           ),
 
           const SizedBox(height: 10),
 
-          _transactionTile(
-            icon: Icons.trending_up,
-            iconColor: AppColors.positive,
-            title: "Salário",
-            subtitle: "01/06",
-            value: "+R\$ 5.800",
-            valueColor: AppColors.positive,
-          ),
+          if (latestTransactions.isEmpty)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(20.0),
+                child: Text("Nenhuma transação recente", style: TextStyle(color: Colors.white38)),
+              ),
+            ),
 
-          _transactionTile(
-            icon: Icons.trending_down,
-            iconColor: AppColors.negative,
-            title: "Netflix",
-            subtitle: "03/06",
-            value: "-R\$ 55",
-            valueColor: AppColors.negative,
-          ),
+          ...latestTransactions.map((tx) => _transactionTile(
+                icon: tx.type == TransactionType.income ? Icons.trending_up : Icons.trending_down,
+                iconColor: tx.type == TransactionType.income ? AppColors.positive : AppColors.negative,
+                title: tx.category,
+                subtitle: "${tx.date.day}/${tx.date.month}",
+                value: "${tx.type == TransactionType.income ? '+' : '-'}R\$ ${tx.value.toStringAsFixed(0)}",
+                valueColor: tx.type == TransactionType.income ? AppColors.positive : AppColors.negative,
+              )),
 
           const SizedBox(height: 80),
         ],
