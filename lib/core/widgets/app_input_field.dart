@@ -44,14 +44,17 @@ class _AppInputFieldState extends State<AppInputField> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.label != null) ...[
           Text(
             widget.label!.toUpperCase(),
-            style: const TextStyle(
-              color: AppColors.textTertiary,
+            style: TextStyle(
+              color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight,
               letterSpacing: 1.2,
               fontSize: 12,
             ),
@@ -67,18 +70,21 @@ class _AppInputFieldState extends State<AppInputField> {
           maxLines: widget.maxLines,
           readOnly: widget.readOnly,
           onTap: widget.onTap,
-          style: const TextStyle(color: Colors.white, fontSize: 16),
+          style: TextStyle(color: theme.colorScheme.onSurface, fontSize: 16),
           decoration: InputDecoration(
             hintText: widget.hintText,
-            hintStyle: const TextStyle(color: AppColors.textTertiary, fontSize: 14),
+            hintStyle: TextStyle(
+              color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight, 
+              fontSize: 14
+            ),
             prefixIcon: widget.prefixIcon != null
-                ? Icon(widget.prefixIcon, color: AppColors.textSecondary)
+                ? Icon(widget.prefixIcon, color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)
                 : null,
             suffixIcon: widget.isPassword
                 ? IconButton(
                     icon: Icon(
                       _obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      color: AppColors.textSecondary,
+                      color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
                     ),
                     onPressed: () {
                       setState(() {
@@ -88,22 +94,22 @@ class _AppInputFieldState extends State<AppInputField> {
                   )
                 : null,
             filled: true,
-            fillColor: AppColors.cardInput,
+            fillColor: isDark ? AppColors.cardInput : AppColors.surfaceLight,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.white12),
+              borderSide: BorderSide(color: isDark ? Colors.white12 : Colors.black12),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.white12),
+              borderSide: BorderSide(color: isDark ? Colors.white12 : Colors.black12),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+              borderSide: BorderSide(color: AppColors.primary, width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.negative, width: 1),
+              borderSide: BorderSide(color: AppColors.negative, width: 1),
             ),
             contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
           ),

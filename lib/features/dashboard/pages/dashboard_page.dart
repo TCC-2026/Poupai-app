@@ -6,7 +6,7 @@ import '../../transactions/models/transaction_model.dart';
 import '../../transactions/repositories/transaction_repository.dart';
 import '../../transactions/pages/transactions_page.dart';
 import '../../transactions/pages/add_transaction_page.dart';
-import '../../profile/pages/Perfil.dart';
+import '../../profile/pages/perfil_page.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});

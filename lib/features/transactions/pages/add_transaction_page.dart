@@ -90,20 +90,22 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final categories = _type == TransactionType.income ? _incomeCategories : _expenseCategories;
     final themeColor = _type == TransactionType.income ? AppColors.positive : AppColors.negative;
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.bg,
+        backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         leading: const Center(
           child: AppBackButton(),
         ),
-        title: const Text(
+        title: Text(
           'Nova Transação',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 18),
         ),
         centerTitle: true,
       ),
@@ -117,13 +119,14 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: AppColors.cardDark,
+                  color: isDark ? AppColors.cardDark : AppColors.surfaceLight,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
                   children: [
                     Expanded(
                       child: _typeToggleButton(
+                        context,
                         label: 'Despesa',
                         icon: Icons.trending_down,
                         isSelected: _type == TransactionType.expense,
@@ -136,6 +139,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                     ),
                     Expanded(
                       child: _typeToggleButton(
+                        context,
                         label: 'Receita',
                         icon: Icons.paid,
                         isSelected: _type == TransactionType.income,
@@ -153,7 +157,14 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
               const SizedBox(height: 40),
 
               /// VALOR
-              const Text('VALOR', style: TextStyle(color: AppColors.textTertiary, letterSpacing: 1.2, fontSize: 12)),
+              Text(
+                'VALOR', 
+                style: TextStyle(
+                  color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight, 
+                  letterSpacing: 1.2, 
+                  fontSize: 12
+                )
+              ),
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -191,7 +202,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
               ),
 
               const SizedBox(height: 40),
-              const Divider(color: Colors.white10),
+              Divider(color: isDark ? Colors.white10 : Colors.black12),
               const SizedBox(height: 20),
 
               /// DATA
@@ -215,7 +226,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
               const SizedBox(height: 30),
 
               /// CATEGORIA
-              _fieldLabel('CATEGORIA'),
+              _fieldLabel(context, 'CATEGORIA'),
               const SizedBox(height: 15),
               GridView.builder(
                 shrinkWrap: true,
@@ -236,21 +247,21 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                     onTap: () => setState(() => _selectedCategory = categoryName),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: AppColors.cardInput,
+                        color: isDark ? AppColors.cardInput : AppColors.cardLight,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isSelected ? themeColor : Colors.white12,
+                          color: isSelected ? themeColor : (isDark ? Colors.white12 : Colors.black12),
                         ),
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(icon, color: isSelected ? themeColor : Colors.white54, size: 28),
+                          Icon(icon, color: isSelected ? themeColor : (isDark ? Colors.white54 : Colors.black54), size: 28),
                           const SizedBox(height: 8),
                           Text(
                             categoryName,
                             style: TextStyle(
-                              color: isSelected ? themeColor : Colors.white54,
+                              color: isSelected ? themeColor : (isDark ? Colors.white54 : Colors.black54),
                               fontSize: 10,
                             ),
                           ),
@@ -284,9 +295,12 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
               ),
               
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'Preencha o valor e a categoria para continuar',
-                style: TextStyle(color: AppColors.textTertiary, fontSize: 12),
+                style: TextStyle(
+                  color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight, 
+                  fontSize: 12
+                ),
               ),
               const SizedBox(height: 30),
             ],
@@ -296,23 +310,32 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     );
   }
 
-  Widget _fieldLabel(String label) {
+  Widget _fieldLabel(BuildContext context, String label) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Align(
       alignment: Alignment.centerLeft,
       child: Text(
         label,
-        style: const TextStyle(color: AppColors.textTertiary, letterSpacing: 1.2, fontSize: 12),
+        style: TextStyle(
+          color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight, 
+          letterSpacing: 1.2, 
+          fontSize: 12
+        ),
       ),
     );
   }
 
-  Widget _typeToggleButton({
+  Widget _typeToggleButton(
+    BuildContext context, {
     required String label,
     required IconData icon,
     required bool isSelected,
     required Color activeColor,
     required VoidCallback onTap,
   }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -324,12 +347,12 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: isSelected ? Colors.black : Colors.white38, size: 18),
+            Icon(icon, color: isSelected ? Colors.black : (isDark ? Colors.white38 : Colors.black38), size: 18),
             const SizedBox(width: 8),
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? Colors.black : Colors.white38,
+                color: isSelected ? Colors.black : (isDark ? Colors.white38 : Colors.black38),
                 fontWeight: FontWeight.bold,
               ),
             ),
