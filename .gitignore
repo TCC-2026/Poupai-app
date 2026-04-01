@@ -6,6 +6,8 @@
 *.swp
 .buildlog/
 .history
+/conteudo/
+/layout/
 
 
 # Flutter repo-specific
