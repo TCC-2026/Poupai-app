@@ -10,10 +10,10 @@ class TransactionRepository {
   String get _userId => _auth.currentUser?.uid ?? '';
 
   CollectionReference get _receitasRef =>
-      _firestore.collection('usuarios').doc(_userId).collection('receitas');
+      _firestore.collection('users').doc(_userId).collection('receitas');
 
   CollectionReference get _despesasRef =>
-      _firestore.collection('usuarios').doc(_userId).collection('despesas');
+      _firestore.collection('users').doc(_userId).collection('despesas');
 
   Future<void> addTransaction(TransactionModel transaction) async {
     if (_userId.isEmpty) throw Exception('Usuário não autenticado');

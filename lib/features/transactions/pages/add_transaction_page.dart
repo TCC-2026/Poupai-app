@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/app_input_field.dart';
 import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
 
@@ -43,13 +48,20 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   Future<void> _save() async {
     if (_formKey.currentState!.validate()) {
       try {
-        final cleanValue = _valueController.text.replaceAll('.', '').replaceAll(',', '.');
-        final value = double.parse(cleanValue);
+        // Limpa a formatação (pontos e vírgula) para converter em double
+        // "1.250,50" -> "1250.50"
+        String cleanValue = _valueController.text
+            .replaceAll('.', '')
+            .replaceAll(',', '.');
+        
+        final value = double.tryParse(cleanValue) ?? 0.0;
         
         if (value <= 0) {
-           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('O valor deve ser maior que zero')),
-          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('O valor deve ser maior que zero')),
+            );
+          }
           return;
         }
 
@@ -67,9 +79,11 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
           Navigator.pop(context);
         }
       } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao salvar: $e')),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Erro ao salvar: $e')),
+          );
+        }
       }
     }
   }
@@ -84,16 +98,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       appBar: AppBar(
         backgroundColor: AppColors.bg,
         elevation: 0,
-        leading: IconButton(
-          icon: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: AppColors.cardDark,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.arrow_back_ios_new, size: 16, color: Colors.white),
-          ),
-          onPressed: () => Navigator.pop(context),
+        leading: const Center(
+          child: AppBackButton(),
         ),
         title: const Text(
           'Nova Transação',
@@ -167,8 +173,12 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                       controller: _valueController,
                       keyboardType: TextInputType.number,
                       textAlign: TextAlign.center,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        CurrencyInputFormatter(),
+                      ],
                       style: TextStyle(
-                        color: themeColor.withOpacity(0.8),
+                        color: themeColor.withValues(alpha: 0.8),
                         fontSize: 48,
                         fontWeight: FontWeight.bold,
                       ),
@@ -185,9 +195,12 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
               const SizedBox(height: 20),
 
               /// DATA
-              _fieldLabel('DATA'),
-              const SizedBox(height: 10),
-              InkWell(
+              AppInputField(
+                controller: TextEditingController(text: "${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}"),
+                hintText: "",
+                label: "DATA",
+                readOnly: true,
+                prefixIcon: Icons.calendar_today_outlined,
                 onTap: () async {
                   final picked = await showDatePicker(
                     context: context,
@@ -197,26 +210,6 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                   );
                   if (picked != null) setState(() => _selectedDate = picked);
                 },
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardInput,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white12),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_today_outlined, color: AppColors.textSecondary, size: 20),
-                      const SizedBox(width: 12),
-                      Text(
-                        "${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}",
-                        style: const TextStyle(color: Colors.white, fontSize: 16),
-                      ),
-                      const Spacer(),
-                      const Icon(Icons.calendar_today, color: Colors.white, size: 16),
-                    ],
-                  ),
-                ),
               ),
 
               const SizedBox(height: 30),
@@ -227,7 +220,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisDelegate(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 3,
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
@@ -271,58 +264,23 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
               const SizedBox(height: 30),
 
               /// DESCRIÇÃO
-              _fieldLabel('DESCRIÇÃO (OPCIONAL)'),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: AppColors.cardInput,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white12),
-                ),
-                child: TextFormField(
-                  controller: _descriptionController,
-                  maxLines: 3,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    icon: Icon(Icons.notes, color: AppColors.textSecondary),
-                    hintText: 'Adicione uma nota sobre esta transação...',
-                    hintStyle: TextStyle(color: AppColors.textTertiary, fontSize: 14),
-                    border: InputBorder.none,
-                  ),
-                ),
+              AppInputField(
+                controller: _descriptionController,
+                hintText: "Adicione uma nota sobre esta transação...",
+                label: "DESCRIÇÃO (OPCIONAL)",
+                prefixIcon: Icons.notes,
+                maxLines: 3,
               ),
 
               const SizedBox(height: 40),
 
               /// BOTAO SALVAR
-              SizedBox(
-                width: double.infinity,
-                height: 60,
-                child: ElevatedButton(
-                  onPressed: _save,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: themeColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      Icon(Icons.check, color: Colors.black),
-                      SizedBox(width: 10),
-                      Text(
-                        'Salvar Transação',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              AppButton(
+                label: 'Salvar Transação',
+                icon: Icons.check,
+                onPressed: _save,
+                backgroundColor: themeColor,
+                textColor: Colors.black,
               ),
               
               const SizedBox(height: 20),
@@ -379,5 +337,24 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
         ),
       ),
     );
+  }
+}
+
+/// Formatador de Moeda (Real Brasileiro)
+class CurrencyInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    if (newValue.selection.baseOffset == 0) {
+      return newValue;
+    }
+
+    double value = double.parse(newValue.text);
+    final formatter = NumberFormat.currency(locale: "pt_BR", symbol: "");
+    String newText = formatter.format(value / 100);
+
+    return newValue.copyWith(
+        text: newText.trim(),
+        selection: TextSelection.collapsed(offset: newText.trim().length));
   }
 }

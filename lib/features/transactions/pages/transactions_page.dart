@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_card.dart';
 import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
 import 'add_transaction_page.dart';
@@ -82,8 +83,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 double totalIncome = 0;
                 double totalExpense = 0;
                 for (var t in transactions) {
-                  if (t.type == TransactionType.income) totalIncome += t.value;
-                  else totalExpense += t.value;
+                  if (t.type == TransactionType.income) {
+                    totalIncome += t.value;
+                  } else {
+                    totalExpense += t.value;
+                  }
                 }
 
                 return CustomScrollView(
@@ -174,7 +178,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               label: Text(filter),
               selected: isSelected,
               onSelected: (val) => setState(() => _activeFilter = filter),
-              selectedColor: AppColors.primary.withOpacity(0.2),
+              selectedColor: AppColors.primary.withValues(alpha: 0.2),
               backgroundColor: AppColors.cardDark,
               labelStyle: TextStyle(
                 color: isSelected ? AppColors.primary : Colors.white60,
@@ -190,13 +194,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Widget _summaryCard(String label, double value, Color color, IconData icon) {
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.1)),
-      ),
+      color: color.withValues(alpha: 0.05),
+      border: Border.all(color: color.withValues(alpha: 0.1)),
+      borderRadius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -204,7 +206,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
             children: [
               Icon(icon, color: color, size: 14),
               const SizedBox(width: 5),
-              Text(label, style: TextStyle(color: color.withOpacity(0.7), fontSize: 12)),
+              Text(label, style: TextStyle(color: color.withValues(alpha: 0.7), fontSize: 12)),
             ],
           ),
           const SizedBox(height: 8),
@@ -256,13 +258,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 final isIncome = tx.type == TransactionType.income;
                 final color = isIncome ? AppColors.positive : AppColors.negative;
 
-                return Container(
+                return AppCard(
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardDark,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  borderRadius: 16,
                   child: Row(
                     children: [
                       Container(

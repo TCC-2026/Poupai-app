@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../auth/repositories/auth_repository.dart';
 import '../../transactions/models/transaction_model.dart';
 import '../../transactions/repositories/transaction_repository.dart';
@@ -165,7 +166,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 icon: const Icon(Icons.logout, color: Colors.white),
                 onPressed: () async {
                   await authRepository.signOut();
-                  if (context.mounted) {
+                  if (mounted) {
                     Navigator.pushReplacementNamed(context, '/login');
                   }
                 },
@@ -176,13 +177,11 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(height: 30),
 
           /// SALDO
-          Container(
+          AppCard(
+            color: Colors.white.withValues(alpha: 0.05),
+            border: Border.all(color: Colors.white12),
+            borderRadius: 20,
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.05),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white12),
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -270,7 +269,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 iconColor: tx.type == TransactionType.income ? AppColors.positive : AppColors.negative,
                 title: tx.category,
                 subtitle: "${tx.date.day}/${tx.date.month}",
-                value: "${tx.type == TransactionType.income ? '+' : '-'}R\$ ${tx.value.toStringAsFixed(0)}",
+                value: "${tx.type == TransactionType.income ? '+' : '-'}R\$ ${tx.value.toStringAsFixed(2)}",
                 valueColor: tx.type == TransactionType.income ? AppColors.positive : AppColors.negative,
               )),
 
@@ -281,28 +280,24 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   // ================= COMPONENTS =================
-  static Widget _insightCard(String text) {
-    return Container(
+  Widget _insightCard(String text) {
+    return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.cardDark,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
-      ),
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       child: Row(
-        children: const [
-          Icon(Icons.auto_awesome, color: AppColors.primary, size: 18),
-          SizedBox(width: 8),
+        children: [
+          const Icon(Icons.auto_awesome, color: AppColors.primary, size: 18),
+          const SizedBox(width: 8),
           Expanded(
-            child: Text("Insight aqui", style: TextStyle(color: Colors.white)),
+            child: Text(text, style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
     );
   }
 
-  static Widget _transactionTile({
+  Widget _transactionTile({
     required IconData icon,
     required Color iconColor,
     required String title,
@@ -310,13 +305,9 @@ class _DashboardPageState extends State<DashboardPage> {
     required String value,
     required Color valueColor,
   }) {
-    return Container(
+    return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.cardDark,
-        borderRadius: BorderRadius.circular(14),
-      ),
       child: Row(
         children: [
           Icon(icon, color: iconColor),
