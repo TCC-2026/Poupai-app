@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/currency_formatter.dart';
+import '../../../shared/widgets/user_avatar.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../auth/repositories/auth_repository.dart';
@@ -44,7 +46,7 @@ class _DashboardPageState extends State<DashboardPage> {
         index: _currentIndex,
         children: _pages,
       ),
-      floatingActionButton: _currentIndex == 0
+      floatingActionButton: _currentIndex == 0 || _currentIndex == 1
           ? FloatingActionButton(
               backgroundColor: AppColors.primary,
               onPressed: () {
@@ -139,9 +141,10 @@ class _HomeContent extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
+                  UserAvatar(
+                    user: user,
                     backgroundColor: theme.brightness == Brightness.dark ? Colors.black26 : Colors.white54,
-                    child: Icon(Icons.attach_money, color: theme.brightness == Brightness.dark ? Colors.white : theme.colorScheme.primary),
+                    textColor: theme.brightness == Brightness.dark ? Colors.white : theme.colorScheme.primary,
                   ),
                   const SizedBox(width: 10),
                   Column(
@@ -159,13 +162,6 @@ class _HomeContent extends StatelessWidget {
                   ),
                 ],
               ),
-              IconButton(
-                icon: Icon(Icons.logout, color: theme.brightness == Brightness.dark ? Colors.white : Colors.black),
-                onPressed: () async {
-                  await authRepository.signOut();
-                  Navigator.pushReplacementNamed(context, '/login');
-                },
-              ),
             ],
           ),
           const SizedBox(height: 30),
@@ -180,7 +176,7 @@ class _HomeContent extends StatelessWidget {
                 Text("Saldo Total", style: TextStyle(color: theme.brightness == Brightness.dark ? Colors.white54 : Colors.black54)),
                 const SizedBox(height: 10),
                 Text(
-                  "R\$ ${balance.toStringAsFixed(2)}",
+                  CurrencyFormatter.format(balance),
                   style: TextStyle(
                     fontSize: 26,
                     color: theme.brightness == Brightness.dark ? Colors.white : Colors.black,
@@ -253,7 +249,7 @@ class _HomeContent extends StatelessWidget {
                 iconColor: tx.type == TransactionType.income ? AppColors.positive : AppColors.negative,
                 title: tx.category,
                 subtitle: "${tx.date.day}/${tx.date.month}",
-                value: "${tx.type == TransactionType.income ? '+' : '-'}R\$ ${tx.value.toStringAsFixed(2)}",
+                value: "${tx.type == TransactionType.income ? '+' : '-'} ${CurrencyFormatter.format(tx.value)}",
                 valueColor: tx.type == TransactionType.income ? AppColors.positive : AppColors.negative,
               )),
           const SizedBox(height: 80),

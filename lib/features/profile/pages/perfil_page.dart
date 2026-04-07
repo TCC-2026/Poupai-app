@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../shared/widgets/user_avatar.dart';
 import '../../../main.dart';
 import '../../auth/repositories/auth_repository.dart';
+import '../../transactions/models/transaction_model.dart';
+import '../../transactions/repositories/transaction_repository.dart';
 
 class PerfilPage extends StatefulWidget {
   const PerfilPage({super.key});
@@ -12,6 +15,7 @@ class PerfilPage extends StatefulWidget {
 
 class _PerfilPageState extends State<PerfilPage> {
   final authRepository = AuthRepository();
+  final transactionRepository = TransactionRepository();
 
   @override
   Widget build(BuildContext context) {
@@ -54,43 +58,41 @@ class _PerfilPageState extends State<PerfilPage> {
 
                 const SizedBox(height: 24),
 
-                Row(
-                  children: [
-                    _buildStatCard(
-                      icon: Icons.money,
-                      value: '148',
-                      label: 'Transações',
-                      cardColor: cardColor,
-                      accentColor: accentGreen,
-                      primaryTextColor: primaryTextColor,
-                      secondaryTextColor: secondaryTextColor,
-                    ),
-                    const SizedBox(width: 12),
-                    _buildStatCard(
-                      icon: Icons.calendar_month,
-                      value: '7',
-                      label: 'Meses ativo',
-                      cardColor: cardColor,
-                      accentColor: Colors.blueAccent,
-                      primaryTextColor: primaryTextColor,
-                      secondaryTextColor: secondaryTextColor,
-                    ),
-                    const SizedBox(width: 12),
-                    _buildStatCard(
-                      icon: Icons.track_changes,
-                      value: 'R\$ 8,5K',
-                      label: 'Economizado',
-                      cardColor: cardColor,
-                      accentColor: Colors.pinkAccent,
-                      primaryTextColor: primaryTextColor,
-                      secondaryTextColor: secondaryTextColor,
-                    ),
-                  ],
+                StreamBuilder<List<TransactionModel>>(
+                  stream: transactionRepository.getCombinedTransactions(),
+                  builder: (context, snapshot) {
+                    final txs = snapshot.data ?? [];
+                    final user = authRepository.currentUser;
+                    final creationTime = user?.metadata.creationTime ?? DateTime.now();
+                    final daysActive = DateTime.now().difference(creationTime).inDays;
+                    final monthsActive = (daysActive / 30).ceil();
+                    final displayMonths = monthsActive > 0 ? monthsActive : 1;
+
+                    return Row(
+                      children: [
+                        _buildStatCard(
+                          icon: Icons.money,
+                          value: '${txs.length}',
+                          label: 'Transações',
+                          cardColor: cardColor,
+                          accentColor: accentGreen,
+                          primaryTextColor: primaryTextColor,
+                          secondaryTextColor: secondaryTextColor,
+                        ),
+                        const SizedBox(width: 12),
+                        _buildStatCard(
+                          icon: Icons.calendar_month,
+                          value: '$displayMonths',
+                          label: displayMonths == 1 ? 'Mês ativo' : 'Meses ativos',
+                          cardColor: cardColor,
+                          accentColor: Colors.blueAccent,
+                          primaryTextColor: primaryTextColor,
+                          secondaryTextColor: secondaryTextColor,
+                        ),
+                      ],
+                    );
+                  },
                 ),
-
-                const SizedBox(height: 24),
-
-                _buildFinancialHealthCard(cardColor, accentGreen, secondaryTextColor, primaryTextColor),
 
                 const SizedBox(height: 32),
 
@@ -245,16 +247,6 @@ class _PerfilPageState extends State<PerfilPage> {
     final user = authRepository.currentUser;
     final String email = user?.email ?? 'usuario@email.com';
     final String name = user?.displayName ?? email.split('@')[0];
-    
-    String initials = '';
-    if (user?.displayName != null && user!.displayName!.isNotEmpty) {
-      final parts = user.displayName!.split(' ');
-      initials = parts.length > 1 
-          ? (parts[0][0] + parts[1][0]).toUpperCase() 
-          : parts[0][0].toUpperCase();
-    } else {
-      initials = email.substring(0, 2).toUpperCase();
-    }
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -264,17 +256,12 @@ class _PerfilPageState extends State<PerfilPage> {
       ),
       child: Row(
         children: [
-          CircleAvatar(
+          UserAvatar(
+            user: user,
             radius: 40,
             backgroundColor: accentColor,
-            child: Text(
-              initials,
-              style: GoogleFonts.inter(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-              ),
-            ),
+            textColor: Colors.black,
+            fontSize: 24,
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -349,79 +336,6 @@ class _PerfilPageState extends State<PerfilPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildFinancialHealthCard(Color cardColor, Color accentColor, Color secondaryTextColor, Color primaryTextColor) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.trending_up, color: accentColor, size: 20),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Saúde Financeira',
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: primaryTextColor,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '72/100',
-                  style: GoogleFonts.inter(
-                    color: accentColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: 0.72,
-              minHeight: 10,
-              backgroundColor: primaryTextColor.withValues(alpha: 0.1),
-              valueColor: AlwaysStoppedAnimation<Color>(accentColor),
-            ),
-          ),
-          const SizedBox(height: 12),
-          RichText(
-            text: TextSpan(
-              style: GoogleFonts.inter(fontSize: 12, color: secondaryTextColor),
-              children: [
-                const TextSpan(text: 'Bom! Você poupa '),
-                TextSpan(
-                  text: '18% ',
-                  style: TextStyle(color: accentColor, fontWeight: FontWeight.bold),
-                ),
-                const TextSpan(text: 'da renda. Meta recomendada: 20% 🎯'),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

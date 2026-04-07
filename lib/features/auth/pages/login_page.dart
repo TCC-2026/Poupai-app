@@ -231,7 +231,7 @@ class _LoginPageState extends State<LoginPage> {
         Row(
           children: [
             Image.asset(
-              'layout/logo.png',
+              'assets/images/logo.png',
               height: 64,
               width: 64,
               fit: BoxFit.contain,
