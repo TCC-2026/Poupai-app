@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../auth/repositories/auth_repository.dart';
-import '../../profile/pages/Perfil.dart';
+import '../../transactions/models/transaction_model.dart';
+import '../../transactions/repositories/transaction_repository.dart';
+import '../../transactions/pages/transactions_page.dart';
+import '../../transactions/pages/add_transaction_page.dart';
+import '../../profile/pages/perfil_page.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -23,7 +28,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
     _pages = [
       _HomeContent(user: user),
-      const Center(child: Text("Extratos")),
+      const TransactionsPage(),
       const Center(child: Text("Metas")),
       const Center(child: Text("IA Coach")),
       const PerfilPage(),
@@ -39,6 +44,18 @@ class _DashboardPageState extends State<DashboardPage> {
         index: _currentIndex,
         children: _pages,
       ),
+      floatingActionButton: _currentIndex == 0
+          ? FloatingActionButton(
+              backgroundColor: AppColors.primary,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const AddTransactionPage()),
+                );
+              },
+              child: const Icon(Icons.add, color: Colors.black),
+            )
+          : null,
       bottomNavigationBar: BottomNavigationBar(
         backgroundColor: theme.colorScheme.surface,
         selectedItemColor: theme.colorScheme.primary,
@@ -51,11 +68,11 @@ class _DashboardPageState extends State<DashboardPage> {
           });
         },
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Início"),
+          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: "Início"),
           BottomNavigationBarItem(icon: Icon(Icons.sync_alt), label: "Extratos"),
-          BottomNavigationBarItem(icon: Icon(Icons.flag), label: "Metas"),
-          BottomNavigationBarItem(icon: Icon(Icons.auto_awesome), label: "IA"),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Perfil"),
+          BottomNavigationBarItem(icon: Icon(Icons.track_changes), label: "Metas"),
+          BottomNavigationBarItem(icon: Icon(Icons.auto_awesome_outlined), activeIcon: Icon(Icons.auto_awesome), label: "IA"),
+          BottomNavigationBarItem(icon: Icon(Icons.person_outline), activeIcon: Icon(Icons.person), label: "Perfil"),
         ],
       ),
     );
@@ -64,22 +81,41 @@ class _DashboardPageState extends State<DashboardPage> {
 
 class _HomeContent extends StatelessWidget {
   final dynamic user;
-  const _HomeContent({required this.user});
+  _HomeContent({required this.user});
+
+  final transactionRepository = TransactionRepository();
+  final authRepository = AuthRepository();
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          _header(context),
-          const SizedBox(height: 20),
-          _body(context),
-        ],
-      ),
+    return StreamBuilder<List<TransactionModel>>(
+      stream: transactionRepository.getCombinedTransactions(),
+      builder: (context, snapshot) {
+        final transactions = snapshot.data ?? [];
+        
+        double balance = 0;
+        for (var tx in transactions) {
+          if (tx.type == TransactionType.income) {
+            balance += tx.value;
+          } else {
+            balance -= tx.value;
+          }
+        }
+
+        return SingleChildScrollView(
+          child: Column(
+            children: [
+              _header(context, balance),
+              const SizedBox(height: 20),
+              _body(context, transactions.take(5).toList())
+            ],
+          ),
+        );
+      },
     );
   }
 
-  Widget _header(BuildContext context) {
+  Widget _header(BuildContext context, double balance) {
     final theme = Theme.of(context);
     return Container(
       width: double.infinity,
@@ -123,23 +159,28 @@ class _HomeContent extends StatelessWidget {
                   ),
                 ],
               ),
+              IconButton(
+                icon: Icon(Icons.logout, color: theme.brightness == Brightness.dark ? Colors.white : Colors.black),
+                onPressed: () async {
+                  await authRepository.signOut();
+                  Navigator.pushReplacementNamed(context, '/login');
+                },
+              ),
             ],
           ),
           const SizedBox(height: 30),
-          Container(
+          AppCard(
+            color: theme.brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05),
+            border: Border.all(color: theme.brightness == Brightness.dark ? Colors.white12 : Colors.black12),
+            borderRadius: 20,
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: theme.brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: theme.brightness == Brightness.dark ? Colors.white12 : Colors.black12),
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text("Saldo Total", style: TextStyle(color: theme.brightness == Brightness.dark ? Colors.white54 : Colors.black54)),
                 const SizedBox(height: 10),
                 Text(
-                  "R\$ 970,20",
+                  "R\$ ${balance.toStringAsFixed(2)}",
                   style: TextStyle(
                     fontSize: 26,
                     color: theme.brightness == Brightness.dark ? Colors.white : Colors.black,
@@ -154,7 +195,7 @@ class _HomeContent extends StatelessWidget {
     );
   }
 
-  Widget _body(BuildContext context) {
+  Widget _body(BuildContext context, List<TransactionModel> latestTransactions) {
     final theme = Theme.of(context);
     final onSurface = theme.colorScheme.onSurface;
     final onSurfaceVariant = theme.colorScheme.onSurfaceVariant;
@@ -184,32 +225,37 @@ class _HomeContent extends StatelessWidget {
           Container(height: 1, color: theme.dividerColor),
           const SizedBox(height: 10),
           _insightCard(context, "Você gastou menos este mês 🎉"),
-          _insightCard(context, "Cuidado com alimentação"),
-          _insightCard(context, "Considere investir"),
           const SizedBox(height: 25),
-          Text(
-            "Últimas Transações",
-            style: TextStyle(color: onSurface, fontWeight: FontWeight.bold),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                "Últimas Transações",
+                style: TextStyle(color: onSurface, fontWeight: FontWeight.bold),
+              ),
+              // Note: This button won't work easily to change index in DashboardPage from here 
+              // unless we pass a callback or use a controller. 
+              // For now, I'll just leave it as a placeholder or remove it if it's too complex.
+              // But let's try to keep it simple.
+            ],
           ),
           const SizedBox(height: 10),
-          _transactionTile(
-            context,
-            icon: Icons.trending_up,
-            iconColor: AppColors.positive,
-            title: "Salário",
-            subtitle: "01/06",
-            value: "+R\$ 5.800",
-            valueColor: AppColors.positive,
-          ),
-          _transactionTile(
-            context,
-            icon: Icons.trending_down,
-            iconColor: AppColors.negative,
-            title: "Netflix",
-            subtitle: "03/06",
-            value: "-R\$ 55",
-            valueColor: AppColors.negative,
-          ),
+          if (latestTransactions.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Text("Nenhuma transação recente", style: TextStyle(color: onSurfaceVariant)),
+              ),
+            ),
+          ...latestTransactions.map((tx) => _transactionTile(
+                context,
+                icon: tx.type == TransactionType.income ? Icons.trending_up : Icons.trending_down,
+                iconColor: tx.type == TransactionType.income ? AppColors.positive : AppColors.negative,
+                title: tx.category,
+                subtitle: "${tx.date.day}/${tx.date.month}",
+                value: "${tx.type == TransactionType.income ? '+' : '-'}R\$ ${tx.value.toStringAsFixed(2)}",
+                valueColor: tx.type == TransactionType.income ? AppColors.positive : AppColors.negative,
+              )),
           const SizedBox(height: 80),
         ],
       ),
@@ -218,14 +264,11 @@ class _HomeContent extends StatelessWidget {
 
   Widget _insightCard(BuildContext context, String text) {
     final theme = Theme.of(context);
-    return Container(
+    return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-      ),
+      color: theme.colorScheme.surface,
+      border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       child: Row(
         children: [
           const Icon(Icons.auto_awesome, color: AppColors.primary, size: 18),
@@ -248,13 +291,10 @@ class _HomeContent extends StatelessWidget {
     required Color valueColor,
   }) {
     final theme = Theme.of(context);
-    return Container(
+    return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
-      ),
+      color: theme.colorScheme.surface,
       child: Row(
         children: [
           Icon(icon, color: iconColor),

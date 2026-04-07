@@ -5,8 +5,11 @@ class AppColors {
   static const Color bgDark = Color(0xFF0B0D14);
   static const Color cardDark = Color(0xFF132235);
   static const Color surfaceDark = Color(0xFF1E293B);
+  static const Color cardInput = Color(0xFF161B22);
+  static const Color fieldBg = Color(0xFF151921);
   static const Color textPrimaryDark = Colors.white;
   static const Color textSecondaryDark = Colors.white54;
+  static const Color textTertiaryDark = Colors.white38;
 
   // Light Mode Colors
   static const Color bgLight = Color(0xFFF8FAFC);
@@ -20,8 +23,11 @@ class AppColors {
   static const Color positive = Color(0xFF00E676);
   static const Color negative = Color(0xFFFF4D6D);
 
-  // Getters para retrocompatibilidade (podem ser removidos após refatoração)
+  // Getters para retrocompatibilidade
   static Color get bg => bgDark;
+  static Color get textPrimary => textPrimaryDark;
+  static Color get textSecondary => textSecondaryDark;
+  static Color get textTertiary => textTertiaryDark;
 
   // Theme Generation helper
   static ThemeData getTheme(bool isDark) {

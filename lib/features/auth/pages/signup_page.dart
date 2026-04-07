@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/app_input_field.dart';
 import '../controllers/signup_controller.dart';
-import '../widgets/auth_input_field.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
@@ -16,12 +19,14 @@ class _SignupPageState extends State<SignupPage> {
   void initState() {
     super.initState();
     _controller.addListener(() {
-      setState(() {});
-      if (_controller.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_controller.errorMessage!)),
-        );
-        _controller.errorMessage = null;
+      if (mounted) {
+        setState(() {});
+        if (_controller.errorMessage != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(_controller.errorMessage!)),
+          );
+          _controller.errorMessage = null;
+        }
       }
     });
   }
@@ -34,33 +39,31 @@ class _SignupPageState extends State<SignupPage> {
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFF0D1117);
-    const primaryColor = Color(0xFF00E676);
-
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildTopBar(),
+              _buildTopBar(context),
               const SizedBox(height: 32),
               Expanded(
                 child: PageView(
                   controller: _controller.pageController,
                   physics: const NeverScrollableScrollPhysics(), // Disable swipe
                   children: [
-                    _buildNameStep(),
-                    _buildEmailStep(),
-                    _buildPhoneStep(),
-                    _buildPasswordStep(),
-                    _buildLoadingStep(),
+                    _buildNameStep(context),
+                    _buildEmailStep(context),
+                    _buildPhoneStep(context),
+                    _buildPasswordStep(context),
+                    _buildLoadingStep(context),
                   ],
                 ),
               ),
-              if (_controller.currentStep <= 4) _buildBottomButton(primaryColor),
+              if (_controller.currentStep <= 4) _buildBottomButton(context),
             ],
           ),
         ),
@@ -68,11 +71,13 @@ class _SignupPageState extends State<SignupPage> {
     );
   }
 
-  Widget _buildTopBar() {
+  Widget _buildTopBar(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        GestureDetector(
+        AppBackButton(
           onTap: () {
             if (_controller.currentStep > 1) {
               _controller.previousStep();
@@ -80,21 +85,17 @@ class _SignupPageState extends State<SignupPage> {
               Navigator.pop(context);
             }
           },
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFF161821),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
-          ),
         ),
         Expanded(
           child: Column(
             children: [
               Text(
                 '${_controller.currentStep} de 5',
-                style: const TextStyle(color: Color(0xFF6E7191), fontSize: 14, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight, 
+                  fontSize: 14, 
+                  fontWeight: FontWeight.bold
+                ),
               ),
               const SizedBox(height: 8),
               Row(
@@ -105,7 +106,9 @@ class _SignupPageState extends State<SignupPage> {
                     height: 4,
                     width: 30,
                     decoration: BoxDecoration(
-                      color: index < _controller.currentStep ? const Color(0xFF00E676) : const Color(0xFF2A2D3E),
+                      color: index < _controller.currentStep 
+                        ? AppColors.primary 
+                        : (isDark ? AppColors.cardDark : AppColors.surfaceLight),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   );
@@ -117,7 +120,13 @@ class _SignupPageState extends State<SignupPage> {
         if (_controller.currentStep == 3)
           GestureDetector(
             onTap: _controller.skipPhone,
-            child: const Text('Pular', style: TextStyle(color: Color(0xFF6E7191), fontSize: 16)),
+            child: Text(
+              'Pular', 
+              style: TextStyle(
+                color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight, 
+                fontSize: 16
+              )
+            ),
           )
         else
           const SizedBox(width: 48), // Placeholder for alignment
@@ -125,7 +134,9 @@ class _SignupPageState extends State<SignupPage> {
     );
   }
 
-  Widget _buildStepHeader(String emoji, String title, String subtitle) {
+  Widget _buildStepHeader(BuildContext context, String emoji, String title, String subtitle) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -133,24 +144,27 @@ class _SignupPageState extends State<SignupPage> {
         const SizedBox(height: 16),
         Text(
           title,
-          style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
+          style: TextStyle(color: theme.colorScheme.onSurface, fontSize: 28, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         Text(
           subtitle,
-          style: const TextStyle(color: Color(0xFF6E7191), fontSize: 16),
+          style: TextStyle(
+            color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight, 
+            fontSize: 16
+          ),
         ),
         const SizedBox(height: 32),
       ],
     );
   }
 
-  Widget _buildNameStep() {
+  Widget _buildNameStep(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildStepHeader('👋', 'Como você quer ser chamado?', 'Vamos personalizar sua experiência'),
-        AuthInputField(
+        _buildStepHeader(context, '👋', 'Como você quer ser chamado?', 'Vamos personalizar sua experiênci'),
+        AppInputField(
           controller: _controller.nameController,
           hintText: 'Ex: João, Maria, Carlos...',
           prefixIcon: Icons.person_outline,
@@ -160,12 +174,12 @@ class _SignupPageState extends State<SignupPage> {
     );
   }
 
-  Widget _buildEmailStep() {
+  Widget _buildEmailStep(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildStepHeader('📧', 'Qual é o seu e-mail?', 'Usaremos para criar seu acesso seguro'),
-        AuthInputField(
+        _buildStepHeader(context, '📧', 'Qual é o seu e-mail?', 'Usaremos para criar seu acesso seguro'),
+        AppInputField(
           controller: _controller.emailController,
           hintText: 'seuemail@exemplo.com',
           prefixIcon: Icons.mail_outline,
@@ -176,12 +190,14 @@ class _SignupPageState extends State<SignupPage> {
     );
   }
 
-  Widget _buildPhoneStep() {
+  Widget _buildPhoneStep(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildStepHeader('📱', 'Seu número de celular', 'Para recuperar sua conta se precisar'),
-        AuthInputField(
+        _buildStepHeader(context, '📱', 'Seu número de celular', 'Para recuperar sua conta se precisar'),
+        AppInputField(
           controller: _controller.phoneController,
           hintText: '(11) 91234-5678',
           prefixIcon: Icons.phone_outlined,
@@ -189,19 +205,24 @@ class _SignupPageState extends State<SignupPage> {
           onChanged: _controller.onFieldChanged,
         ),
         const SizedBox(height: 16),
-        const Center(
+        Center(
           child: Text(
             'Opcional — usado para recuperar seu acesso',
-            style: TextStyle(color: Color(0xFF6E7191), fontSize: 12),
+            style: TextStyle(
+              color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight, 
+              fontSize: 12
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildPasswordStep() {
+  Widget _buildPasswordStep(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     String strengthText = 'Fraca';
-    Color strengthColor = Colors.red;
+    Color strengthColor = AppColors.negative;
     double progress = 0.0;
     int criteriaMet = 0;
 
@@ -212,7 +233,7 @@ class _SignupPageState extends State<SignupPage> {
 
     if (criteriaMet == 4) {
       strengthText = 'Forte 💪';
-      strengthColor = const Color(0xFF00E676);
+      strengthColor = AppColors.positive;
       progress = 1.0;
     } else if (criteriaMet >= 2) {
       strengthText = 'Regular';
@@ -220,7 +241,7 @@ class _SignupPageState extends State<SignupPage> {
       progress = 0.5;
     } else if (criteriaMet > 0) {
       strengthText = 'Fraca';
-      strengthColor = Colors.red;
+      strengthColor = AppColors.negative;
       progress = 0.25;
     } else {
       strengthText = '';
@@ -231,8 +252,8 @@ class _SignupPageState extends State<SignupPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildStepHeader('🛡️', 'Crie uma senha forte', 'Sua segurança é nossa prioridade 🔒'),
-          AuthInputField(
+          _buildStepHeader(context, '🛡️', 'Crie uma senha forte', 'Sua segurança é nossa prioridade 🔒'),
+          AppInputField(
             controller: _controller.passwordController,
             hintText: 'Mínimo 8 caracteres',
             prefixIcon: Icons.lock_outline,
@@ -244,7 +265,13 @@ class _SignupPageState extends State<SignupPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Força da senha', style: TextStyle(color: Color(0xFF6E7191), fontSize: 14)),
+                Text(
+                  'Força da senha', 
+                  style: TextStyle(
+                    color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight, 
+                    fontSize: 14
+                  )
+                ),
                 Text(strengthText, style: TextStyle(color: strengthColor, fontSize: 14, fontWeight: FontWeight.bold)),
               ],
             ),
@@ -253,23 +280,25 @@ class _SignupPageState extends State<SignupPage> {
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: progress,
-                backgroundColor: const Color(0xFF2A2D3E),
+                backgroundColor: isDark ? AppColors.cardDark : AppColors.surfaceLight,
                 valueColor: AlwaysStoppedAnimation<Color>(strengthColor),
                 minHeight: 6,
               ),
             ),
             const SizedBox(height: 16),
-            _buildCheckItem('8+ caracteres', _controller.hasMinLength),
-            _buildCheckItem('Letra maiúscula', _controller.hasUppercase),
-            _buildCheckItem('Número', _controller.hasNumber),
-            _buildCheckItem('Símbolo (!@#...)', _controller.hasSymbol),
+            _buildCheckItem(context, '8+ caracteres', _controller.hasMinLength),
+            _buildCheckItem(context, 'Letra maiúscula', _controller.hasUppercase),
+            _buildCheckItem(context, 'Número', _controller.hasNumber),
+            _buildCheckItem(context, 'Símbolo (!@#...)', _controller.hasSymbol),
           ]
         ],
       ),
     );
   }
 
-  Widget _buildCheckItem(String text, bool isValid) {
+  Widget _buildCheckItem(BuildContext context, String text, bool isValid) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
       child: Row(
@@ -277,20 +306,20 @@ class _SignupPageState extends State<SignupPage> {
           Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: isValid ? const Color(0xFF00E676).withOpacity(0.2) : const Color(0xFF2A2D3E),
+              color: isValid ? AppColors.positive.withValues(alpha: 0.2) : (isDark ? AppColors.cardDark : AppColors.surfaceLight),
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.check,
               size: 12,
-              color: isValid ? const Color(0xFF00E676) : const Color(0xFF6E7191),
+              color: isValid ? AppColors.positive : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             text,
             style: TextStyle(
-              color: isValid ? const Color(0xFF00E676) : const Color(0xFF6E7191),
+              color: isValid ? AppColors.positive : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
               fontSize: 14,
             ),
           ),
@@ -299,33 +328,28 @@ class _SignupPageState extends State<SignupPage> {
     );
   }
 
-  Widget _buildLoadingStep() {
+  Widget _buildLoadingStep(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (_controller.isLoading)
-          const CircularProgressIndicator(color: Color(0xFF00E676))
+          const CircularProgressIndicator(color: AppColors.primary)
         else
           Column(
             children: [
-              const Icon(Icons.check_circle, color: Color(0xFF00E676), size: 80),
+              const Icon(Icons.check_circle, color: AppColors.positive, size: 80),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Conta criada com sucesso!',
-                style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                style: TextStyle(color: theme.colorScheme.onSurface, fontSize: 24, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 32),
-              ElevatedButton(
+              AppButton(
+                label: 'Entrar no app',
                 onPressed: () {
-                  // Navigate to home
                   Navigator.pop(context); // Replace with real navigation to Home
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF00E676),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  minimumSize: const Size(double.infinity, 56),
-                ),
-                child: const Text('Entrar no app', style: TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.bold)),
               )
             ],
           )
@@ -333,46 +357,24 @@ class _SignupPageState extends State<SignupPage> {
     );
   }
 
-  Widget _buildBottomButton(Color primaryColor) {
+  Widget _buildBottomButton(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     bool isActive = _controller.canAdvance;
     
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: Column(
         children: [
-          ElevatedButton(
+          AppButton(
+            label: 'Continuar',
+            icon: Icons.arrow_forward,
             onPressed: isActive ? () {
               FocusScope.of(context).unfocus(); // Close keyboard
               _controller.nextStep();
             } : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isActive ? primaryColor : const Color(0xFF161821),
-              disabledBackgroundColor: const Color(0xFF161821),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              minimumSize: const Size(double.infinity, 56),
-              elevation: 0,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Continuar',
-                  style: TextStyle(
-                    color: isActive ? Colors.black : const Color(0xFF6E7191),
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.arrow_forward,
-                  color: isActive ? Colors.black : const Color(0xFF6E7191),
-                  size: 20,
-                )
-              ],
-            ),
+            backgroundColor: isActive ? AppColors.primary : (isDark ? AppColors.cardDark : AppColors.surfaceLight),
+            textColor: isActive ? Colors.black : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
           ),
           if (_controller.currentStep == 1) ...[
             const SizedBox(height: 24),
@@ -381,13 +383,16 @@ class _SignupPageState extends State<SignupPage> {
                 Navigator.pop(context); // Assuming login is the previous screen
               },
               child: RichText(
-                text: const TextSpan(
+                text: TextSpan(
                   text: 'Já tem conta? ',
-                  style: TextStyle(color: Color(0xFF6E7191), fontSize: 14),
+                  style: TextStyle(
+                    color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight, 
+                    fontSize: 14
+                  ),
                   children: [
-                    TextSpan(
+                    const TextSpan(
                       text: 'Entrar',
-                      style: TextStyle(color: Color(0xFF00E676), fontWeight: FontWeight.bold),
+                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
