@@ -1,16 +1,11 @@
-/// Pacotes necessários:
-/// dependencies:
-///   google_fonts: ^6.2.1
-///   font_awesome_flutter: ^10.7.0 (opcional, utilizado Icons padrão para compatibilidade imediata)
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/navigation/app_routes.dart';
 
-class PaginaInicial extends StatelessWidget {
-  const PaginaInicial({super.key});
+class InitialPage extends StatelessWidget {
+  const InitialPage({super.key});
 
-  // Cores baseadas na imagem
   static const Color bgColor = AppColors.bgDark;
   static const Color cardBg = AppColors.cardDark;
   static const Color accentGreen = AppColors.primary;
@@ -32,19 +27,17 @@ class PaginaInicial extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const SizedBox(height: 40),
-                    // Logo
                     Center(
                       child: Image.asset(
                         'assets/images/logo.png',
                         height: 125,
                         width: 125,
                         fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) => 
-                          const Icon(Icons.favorite, color: accentGreen, size: 60),
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(Icons.favorite, color: accentGreen, size: 60),
                       ),
                     ),
                     const SizedBox(height: 8),
-                    // Nome do App
                     Text(
                       "Poupaí",
                       style: GoogleFonts.poppins(
@@ -55,7 +48,6 @@ class PaginaInicial extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    // Tagline
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -70,19 +62,16 @@ class PaginaInicial extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 40),
-                    // Lista de Funcionalidades
                     _buildFeatureItem(Icons.trending_up, "Controle seus gastos"),
                     const SizedBox(height: 16),
                     _buildFeatureItem(Icons.security_outlined, "Dados 100% seguros"),
                     const SizedBox(height: 16),
                     _buildFeatureItem(Icons.auto_awesome, "IA financeira integrada"),
                     const SizedBox(height: 56),
-                    // Botões de Ação
                     _buildPrimaryButton(context),
                     const SizedBox(height: 16),
                     _buildSecondaryButton(context),
                     const SizedBox(height: 24),
-                    // Footer
                     _buildFooter(),
                     const SizedBox(height: 24),
                   ],
@@ -133,9 +122,7 @@ class PaginaInicial extends StatelessWidget {
           ),
           elevation: 0,
         ),
-        onPressed: () {
-          Navigator.pushNamed(context, '/signup');
-        },
+        onPressed: () => Navigator.pushNamed(context, AppRoutes.signup),
         child: Text(
           "Criar conta grátis",
           style: GoogleFonts.poppins(
@@ -159,9 +146,7 @@ class PaginaInicial extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
           ),
         ),
-        onPressed: () {
-          Navigator.pushNamed(context, '/login');
-        },
+        onPressed: () => Navigator.pushNamed(context, AppRoutes.login),
         child: Text(
           "Já tenho uma conta",
           style: GoogleFonts.poppins(

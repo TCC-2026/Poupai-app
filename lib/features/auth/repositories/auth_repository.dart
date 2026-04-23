@@ -1,20 +1,22 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../core/interfaces/i_auth_repository.dart';
 
-class AuthRepository {
+class AuthRepository implements IAuthRepository {
   final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
   
   // Use GoogleSignIn.instance em vez de o construtor
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
 
-  // Obter usuário atual
+  @override
   User? get currentUser => _firebaseAuth.currentUser;
 
-  // Stream para monitorar estado da autenticação
+  @override
   Stream<User?> get authStateChanges => _firebaseAuth.authStateChanges();
 
-  // Login com Google
+  @override
   Future<UserCredential> signInWithGoogle() async {
     try {
       // Inicia o fluxo de autenticação (método padrão e seguro)
@@ -47,7 +49,7 @@ class AuthRepository {
     }
   }
 
-  // Login com Apple
+  @override
   Future<UserCredential> signInWithApple() async {
     try {
       final appleCredential = await SignInWithApple.getAppleIDCredential(
@@ -70,7 +72,7 @@ class AuthRepository {
     }
   }
 
-  // Login com E-mail e Senha
+  @override
   Future<UserCredential> signInWithEmailAndPassword({
     required String email,
     required String password,
@@ -85,7 +87,7 @@ class AuthRepository {
     }
   }
 
-  // Cadastro com E-mail e Senha
+  @override
   Future<UserCredential> signUpWithEmailAndPassword({
     required String email,
     required String password,
@@ -100,14 +102,18 @@ class AuthRepository {
     }
   }
 
-  // Logout
+  @override
   Future<void> signOut() async {
     try {
-      await _googleSignIn.signOut();
-    } catch (_) {
-      // Silencia se o Google já estiver deslogado
+      await _firebaseAuth.signOut();
+    } catch (_) {}
+    // GoogleSignIn.signOut() em web requer o script GIS no index.html.
+    // Sem ele, a chamada pode bloquear — ignoramos no web.
+    if (!kIsWeb) {
+      try {
+        await _googleSignIn.signOut();
+      } catch (_) {}
     }
-    await _firebaseAuth.signOut();
   }
 
   // Tratamento de erros amigável

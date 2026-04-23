@@ -1,28 +1,66 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../shared/widgets/user_avatar.dart';
-import '../../../main.dart';
+import '../../../core/services/theme_controller.dart';
+import '../../../core/navigation/app_routes.dart';
 import '../../auth/repositories/auth_repository.dart';
 import '../../transactions/models/transaction_model.dart';
 import '../../transactions/repositories/transaction_repository.dart';
 
-class PerfilPage extends StatefulWidget {
-  const PerfilPage({super.key});
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
 
   @override
-  State<PerfilPage> createState() => _PerfilPageState();
+  State<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _PerfilPageState extends State<PerfilPage> {
+class _ProfilePageState extends State<ProfilePage> {
   final authRepository = AuthRepository();
   final transactionRepository = TransactionRepository();
+
+  Future<void> _logout() async {
+    final theme = Theme.of(context);
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: theme.colorScheme.surface,
+        title: Text('Sair da Conta', style: TextStyle(color: theme.colorScheme.onSurface)),
+        content: Text(
+          'Você tem certeza que deseja encerrar sua sessão?',
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancelar', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            child: const Text('Sair', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar != true) return;
+
+    try {
+      await authRepository.signOut();
+    } catch (_) {
+      // navega mesmo se signOut falhar
+    } finally {
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(AppRoutes.initial, (route) => false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    
-    // Cores sincronizadas com o tema do app
+
     final Color cardColor = colorScheme.surface;
     final Color accentGreen = colorScheme.primary;
     final Color secondaryTextColor = colorScheme.onSurfaceVariant;
@@ -180,47 +218,7 @@ class _PerfilPageState extends State<PerfilPage> {
                   primaryTextColor: primaryTextColor,
                   secondaryTextColor: secondaryTextColor,
                   showTrailing: false,
-                  onTap: () async {
-                    final confirmar = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        backgroundColor: cardColor,
-                        title: Text('Sair da Conta', style: TextStyle(color: primaryTextColor)),
-                        content: Text('Você tem certeza que deseja encerrar sua sessão?', 
-                          style: TextStyle(color: secondaryTextColor)),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: Text('Cancelar', style: TextStyle(color: secondaryTextColor)),
-                          ),
-                          ElevatedButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-                            child: const Text('Sair', style: TextStyle(color: Colors.white)),
-                          ),
-                        ],
-                      ),
-                    );
-
-                    if (confirmar == true) {
-                      try {
-                        await authRepository.signOut();
-                        if (mounted) {
-                          Navigator.pushNamedAndRemoveUntil(
-                            context,
-                            '/login',
-                            (route) => false,
-                          );
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Erro ao sair: $e')),
-                          );
-                        }
-                      }
-                    }
-                  },
+                  onTap: _logout,
                 ),
 
                 const SizedBox(height: 40),
@@ -239,11 +237,16 @@ class _PerfilPageState extends State<PerfilPage> {
             ),
           ),
         );
-      }
+      },
     );
   }
 
-  Widget _buildProfileHeader(Color accentColor, Color cardColor, Color secondaryTextColor, Color primaryTextColor) {
+  Widget _buildProfileHeader(
+    Color accentColor,
+    Color cardColor,
+    Color secondaryTextColor,
+    Color primaryTextColor,
+  ) {
     final user = authRepository.currentUser;
     final String email = user?.email ?? 'usuario@email.com';
     final String name = user?.displayName ?? email.split('@')[0];
@@ -397,9 +400,9 @@ class _PerfilPageState extends State<PerfilPage> {
             fontSize: 12,
           ),
         ),
-        trailing: showTrailing 
-          ? Icon(Icons.chevron_right, color: secondaryTextColor) 
-          : null,
+        trailing: showTrailing
+            ? Icon(Icons.chevron_right, color: secondaryTextColor)
+            : null,
         onTap: onTap,
       ),
     );
