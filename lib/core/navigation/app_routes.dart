@@ -1,0 +1,19 @@
+import 'package:flutter/material.dart';
+import '../../features/auth/pages/initial_page.dart';
+import '../../features/auth/pages/login_page.dart';
+import '../../features/auth/pages/signup_page.dart';
+import '../../features/dashboard/pages/dashboard_page.dart';
+
+class AppRoutes {
+  static const String initial = '/';
+  static const String login = '/login';
+  static const String signup = '/signup';
+  static const String dashboard = '/dashboard';
+
+  static Map<String, WidgetBuilder> get routes => {
+    initial: (_) => const InitialPage(),
+    login: (_) => const LoginPage(),
+    signup: (_) => const SignupPage(),
+    dashboard: (_) => const DashboardPage(),
+  };
+}

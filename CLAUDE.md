@@ -1,0 +1,158 @@
+# Poupai — CLAUDE.md
+
+Aplicativo mobile de gestão financeira pessoal com IA, desenvolvido como TCC no Centro Universitário Hermínio Ometto (FHO). Stack: Flutter + Firebase + Node.js (backend planejado) + Gemini API.
+
+> **Instrução para Claude:** Após qualquer implementação ou alteração relevante no projeto, atualizar este arquivo refletindo: status de RFs/RNs implementados, novos arquivos criados, débitos técnicos resolvidos ou adicionados, e mudanças de arquitetura ou convenções. Manter o arquivo sempre sincronizado com o estado real do código.
+
+---
+
+## Estrutura de Pastas
+
+```
+lib/
+├── main.dart
+├── firebase_options.dart
+├── core/
+│   ├── constants/app_colors.dart       # Todas as cores do app — usar aqui, nunca inline
+│   ├── navigation/app_routes.dart      # Roteamento centralizado — usar AppRoutes.<nome> nas navegações
+│   ├── interfaces/
+│   │   ├── i_auth_repository.dart      # Contrato para AuthRepository
+│   │   └── i_transaction_repository.dart  # Contrato para TransactionRepository
+│   ├── services/
+│   │   ├── auth_service.dart
+│   │   └── theme_controller.dart       # ChangeNotifier + singleton `themeController` — importar daqui
+│   ├── utils/currency_formatter.dart
+│   └── widgets/                        # Componentes reutilizáveis globais
+│       ├── app_button.dart
+│       ├── app_input_field.dart
+│       ├── app_card.dart
+│       ├── app_back_button.dart
+│       ├── transaction_tile.dart
+│       └── theme_toggle_button.dart
+├── features/
+│   ├── auth/
+│   │   ├── pages/
+│   │   │   ├── login_page.dart
+│   │   │   ├── signup_page.dart        # Onboarding multi-etapa (5 steps)
+│   │   │   └── initial_page.dart       # Landing page
+│   │   ├── controllers/signup_controller.dart
+│   │   ├── repositories/auth_repository.dart
+│   │   └── widgets/auth_input_field.dart
+│   ├── dashboard/
+│   │   └── pages/dashboard_page.dart  # Shell principal com 5 abas
+│   ├── transactions/
+│   │   ├── models/transaction_model.dart   # Modelo de transação (com TransactionType enum)
+│   │   ├── pages/
+│   │   │   ├── add_transaction_page.dart
+│   │   │   └── transactions_page.dart
+│   │   └── repositories/transaction_repository.dart
+│   └── profile/
+│       └── pages/profile_page.dart
+├── features/dashboard/
+│   ├── pages/dashboard_page.dart
+│   └── widgets/
+│       ├── home_header.dart            # Header com saudação e saldo
+│       └── recent_transactions_section.dart  # Insights + últimas transações
+└── shared/
+    ├── widgets/user_avatar.dart
+    └── repositories/                  # Pasta vazia
+```
+
+---
+
+## Arquitetura
+
+- **State management:** `ChangeNotifier` para tema global; `StatefulWidget` para estado local; `StreamBuilder` para dados em tempo real do Firestore.
+- **Camadas:** Pages (UI) → Controllers (lógica de formulário) → Repositories (Firestore/Firebase) → Services (utilitários cross-cutting).
+- **Interfaces:** `IAuthRepository` e `ITransactionRepository` em `core/interfaces/`. Repositories concretos implementam essas interfaces.
+- **Banco de dados:** Cloud Firestore. Estrutura: `/users/{uid}/receitas` e `/users/{uid}/despesas` (subcoleções separadas por tipo).
+- **Autenticação:** Firebase Auth — email/senha, Google Sign-In, Apple Sign-In.
+- **Roteamento:** Centralizado em `core/navigation/app_routes.dart`. Usar sempre `AppRoutes.<constante>` nas navegações nomeadas. Para telas fora do mapa de rotas (ex: `AddTransactionPage`), ainda se usa `MaterialPageRoute` diretamente.
+- **themeController:** Singleton em `core/services/theme_controller.dart`. Nunca importar de `main.dart`.
+- **Auth state no startup:** `main.dart` verifica `FirebaseAuth.instance.currentUser` após `Firebase.initializeApp()` e passa `initialRoute` para `MainApp`. Usuários já logados vão direto ao dashboard.
+- **Fluxo de logout:** Navega para `AppRoutes.initial` (landing page), não para login. Limpa toda a pilha de navegação.
+- **Fluxo de cadastro:** Após criar conta com sucesso, navega para `AppRoutes.dashboard` limpando a pilha.
+
+---
+
+## Convenções
+
+- **Nomenclatura de arquivos:** `snake_case` com sufixo do tipo (`_page`, `_controller`, `_repository`, `_widget`). Todos os arquivos em inglês.
+- **Cores:** Sempre usar `AppColors`. Nunca `Color(0xFF...)` inline.
+- **Widgets reutilizáveis:** Usar `AppButton`, `AppInputField`, `AppCard` de `core/widgets/`. Não criar variantes ad-hoc.
+- **Modelo de transação:** Usar **somente** `features/transactions/models/transaction_model.dart`.
+- **Rotas:** Usar `AppRoutes.<constante>` em vez de strings literais (`'/dashboard'`, `'/login'`, etc.).
+
+---
+
+## Dependências Relevantes
+
+| Pacote | Uso |
+|---|---|
+| `firebase_auth` | Autenticação |
+| `cloud_firestore` | Banco de dados |
+| `google_sign_in` | Login Google |
+| `sign_in_with_apple` | Login Apple |
+| `fl_chart` | Gráficos — **importado mas não usado ainda** (RF011) |
+| `intl` | Formatação de moeda e datas |
+| `google_fonts` | Tipografia |
+
+---
+
+## Requisitos Funcionais — Status
+
+| RF | Descrição | Status |
+|---|---|---|
+| RF001/RF002 | Cadastro e login email/senha | Implementado |
+| RF003 | Login via Google | Implementado |
+| RF004 | Recuperação de senha | **Pendente** |
+| RF005 | Exclusão de conta | **Pendente** |
+| RF006/RF007 | Inserção de receitas e despesas | Implementado |
+| RF008/RF009/RF021 | Limites de gastos por categoria | **Pendente** (aba Metas é placeholder) |
+| RF010 | Lista de lançamentos com filtros | Parcial |
+| RF011 | Dashboard gráfico | **Pendente** (`fl_chart` já no pubspec) |
+| RF012 | Exportação XLSX/CSV | **Pendente** |
+| RF013 | Resumos diários via IA | **Pendente** |
+| RF014 | Busca por período/item | Parcial |
+| RF015 | Categorização automática via IA | **Pendente** |
+| RF016 | Agente IA via WhatsApp | **Pendente** (aba IA Coach é placeholder) |
+| RF017/RF018 | Notificações de vencimento e gastos | **Pendente** |
+| RF019 | Indicadores financeiros (Selic, IPCA) | **Pendente** |
+| RF020 | Síntese de dados no perfil | **Pendente** |
+| RF022 | Vinculação de WhatsApp | Parcial (campo no signup, sem validação) |
+
+## Regras de Negócio — Status
+
+| RN | Descrição | Status |
+|---|---|---|
+| RN001 | Autenticação obrigatória | Implementado |
+| RN002 | E-mail e telefone únicos | Parcial (email pelo Firebase, telefone não validado) |
+| RN003 | Senha mínima 8 chars + letras e números | Implementado |
+| RN004 | Valor, categoria e data obrigatórios | Parcial |
+| RN005 | Proibir valores negativos/zerados | **Pendente** |
+| RN006 | Exclusão definitiva de conta | **Pendente** |
+| RN007 | Notificação 1 dia antes e no dia do vencimento | **Pendente** |
+| RN008 | Apenas 1 resumo diário por dia | **Pendente** |
+| RN009 | Saldo = Receitas − Despesas | Parcial (exibido, mas sem recálculo em tempo real) |
+| RN010 | Limite = (valor gasto × 100) / valor limite | **Pendente** |
+| RN011 | Saldo inicial inserido no cadastro | **Pendente** |
+
+---
+
+## Débitos Técnicos Conhecidos
+
+1. **`fl_chart`** no pubspec sem uso — implementar RF011 ou remover o pacote.
+2. **Sem testes** — nenhum arquivo em `/test/`.
+3. **Sem `Semantics`** — acessibilidade não implementada (RNF002).
+4. **README** com marcadores de conflito de merge não resolvidos.
+5. **`AuthInputField`** duplica parcialmente `AppInputField` — unificar quando possível.
+6. **`BuildContext` async gaps** em `profile_page.dart:211` e `:218` — avisos do linter pré-existentes.
+7. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, isso é aceitável no escopo do TCC.
+
+---
+
+## Tecnologias Planejadas (ainda não integradas)
+
+- **Node.js + PostgreSQL** — backend para o agente WhatsApp
+- **Gemini API** — IA para coach, categorização e resumos
+- **Twilio** — integração WhatsApp

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../repositories/auth_repository.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/navigation/app_routes.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -15,12 +17,11 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  // Definição das cores para manter o layout
-  static const Color bgColor = Color(0xFF0D0D0D);
-  static const Color accentGreen = Color(0xFF00E676);
-  static const Color textSecondary = Color(0xFF9E9E9E);
-  static const Color buttonBg = Color(0xFF1A1A1A);
-  static const Color fieldBgColor = Color(0xFF121212);
+  static const Color bgColor = AppColors.bgDark;
+  static const Color accentGreen = AppColors.primary;
+  static const Color textSecondary = AppColors.textSecondaryDark;
+  static const Color buttonBg = AppColors.cardInput;
+  static const Color fieldBgColor = AppColors.fieldBg;
 
   Future<void> _handleLogin() async {
     if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
@@ -37,7 +38,7 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       if (userCredential.user != null && mounted) {
-        Navigator.pushReplacementNamed(context, '/dashboard');
+        Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
       }
     } catch (e) {
       if (mounted) {
@@ -57,7 +58,7 @@ class _LoginPageState extends State<LoginPage> {
       final userCredential = await _authRepository.signInWithGoogle();
       
       if (userCredential.user != null && mounted) {
-        Navigator.pushReplacementNamed(context, '/dashboard');
+        Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
       }
     } catch (e) {
       if (mounted) {
@@ -76,7 +77,7 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final userCredential = await _authRepository.signInWithApple();
       if (userCredential.user != null && mounted) {
-        Navigator.pushReplacementNamed(context, '/dashboard');
+        Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
       }
     } catch (e) {
       if (mounted) {
@@ -231,7 +232,7 @@ class _LoginPageState extends State<LoginPage> {
         Row(
           children: [
             Image.asset(
-              'layout/logo.png',
+              'assets/images/logo.png',
               height: 64,
               width: 64,
               fit: BoxFit.contain,

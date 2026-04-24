@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/transaction_tile.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
-import 'add_transaction_page.dart';
 
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key});
@@ -18,21 +19,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   final List<String> _filters = ['Todos', 'Receitas', 'Despesas', 'Alimentação', 'Transporte'];
 
-  final Map<String, IconData> _categoryIcons = {
-    'Alimentação': Icons.fastfood,
-    'Transporte': Icons.directions_car,
-    'Moradia': Icons.home,
-    'Saúde': Icons.medical_services,
-    'Lazer': Icons.videogame_asset,
-    'Educação': Icons.menu_book,
-    'Assinaturas': Icons.apps,
-    'Vestuário': Icons.checkroom,
-    'Viagem': Icons.flight,
-    'Investimentos': Icons.trending_up,
-    'Outros': Icons.add,
-    'Receita': Icons.attach_money,
-  };
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -40,6 +26,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: Text(
           'Extratos', 
           style: TextStyle(
@@ -133,16 +120,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primary,
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const AddTransactionPage()),
-          );
-        },
-        child: const Icon(Icons.add, color: Colors.black, size: 30),
-      ),
     );
   }
 
@@ -214,7 +191,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Widget _summaryCard(BuildContext context, String label, double value, Color color, IconData icon) {
-    final theme = Theme.of(context);
     return AppCard(
       padding: const EdgeInsets.all(16),
       color: color.withValues(alpha: 0.05),
@@ -232,7 +208,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            "R\$ ${value.toStringAsFixed(2)}",
+            CurrencyFormatter.format(value),
             style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16),
           ),
         ],
@@ -287,66 +263,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
             delegate: SliverChildBuilderDelegate(
               (context, index) {
                 final tx = txs[index];
-                final isIncome = tx.type == TransactionType.income;
-                final color = isIncome ? AppColors.positive : AppColors.negative;
-
-                return AppCard(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
-                  borderRadius: 16,
-                  color: theme.colorScheme.surface,
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: theme.scaffoldBackgroundColor,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          _categoryIcons[tx.category] ?? Icons.category, 
-                          color: isDark ? Colors.orangeAccent : Colors.deepOrange, 
-                          size: 24
-                        ),
-                      ),
-                      const SizedBox(width: 15),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              tx.description.isNotEmpty ? tx.description : tx.category,
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurface, 
-                                fontWeight: FontWeight.bold, 
-                                fontSize: 16
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: theme.scaffoldBackgroundColor,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                tx.category,
-                                style: TextStyle(
-                                  color: isDark ? Colors.white38 : Colors.black38, 
-                                  fontSize: 10
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        "${isIncome ? '+' : '-'} R\$ ${tx.value.toStringAsFixed(2)}",
-                        style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16),
-                      ),
-                    ],
-                  ),
-                );
+                return TransactionTile(transaction: tx);
               },
               childCount: txs.length,
             ),

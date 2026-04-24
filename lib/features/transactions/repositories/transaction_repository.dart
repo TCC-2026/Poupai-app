@@ -1,9 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../models/transaction_model.dart';
 import 'dart:async';
+import '../models/transaction_model.dart';
+import '../../../core/interfaces/i_transaction_repository.dart';
 
-class TransactionRepository {
+class TransactionRepository implements ITransactionRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
@@ -15,6 +16,7 @@ class TransactionRepository {
   CollectionReference get _despesasRef =>
       _firestore.collection('users').doc(_userId).collection('despesas');
 
+  @override
   Future<void> addTransaction(TransactionModel transaction) async {
     if (_userId.isEmpty) throw Exception('Usuário não autenticado');
     
@@ -22,6 +24,7 @@ class TransactionRepository {
     await ref.add(transaction.toMap());
   }
 
+  @override
   Stream<List<TransactionModel>> getCombinedTransactions() {
     if (_userId.isEmpty) return Stream.value([]);
 

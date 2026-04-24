@@ -348,7 +348,11 @@ class _SignupPageState extends State<SignupPage> {
               AppButton(
                 label: 'Entrar no app',
                 onPressed: () {
-                  Navigator.pop(context); // Replace with real navigation to Home
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    '/dashboard',
+                    (route) => false,
+                  );
                 },
               )
             ],
