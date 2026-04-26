@@ -51,7 +51,7 @@ lib/
 ├── features/dashboard/
 │   ├── pages/dashboard_page.dart
 │   └── widgets/
-│       ├── home_header.dart            # Header com saudação e saldo
+│       ├── financial_header.dart       # Header com saudação, saldo ocultável e indicadores
 │       └── recent_transactions_section.dart  # Insights + últimas transações
 └── shared/
     ├── widgets/user_avatar.dart

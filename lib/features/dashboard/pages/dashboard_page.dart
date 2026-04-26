@@ -7,7 +7,7 @@ import '../../transactions/repositories/transaction_repository.dart';
 import '../../transactions/pages/transactions_page.dart';
 import '../../transactions/pages/add_transaction_page.dart';
 import '../../profile/pages/profile_page.dart';
-import '../widgets/home_header.dart';
+import '../widgets/financial_header.dart';
 import '../widgets/recent_transactions_section.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -93,13 +93,26 @@ class _HomeContent extends StatelessWidget {
           (sum, tx) => tx.type == TransactionType.income ? sum + tx.value : sum - tx.value,
         );
 
+        final income = transactions
+            .where((tx) => tx.type == TransactionType.income)
+            .fold<double>(0, (sum, tx) => sum + tx.value);
+        final expenses = transactions
+            .where((tx) => tx.type == TransactionType.expense)
+            .fold<double>(0, (sum, tx) => sum + tx.value);
+
         return SingleChildScrollView(
           child: Column(
             children: [
-              HomeHeader(user: user, balance: balance),
+              FinancialHeader(
+                userName: user?.displayName ?? "Usuário",
+                receitas: income,
+                despesas: expenses,
+                saldoTotal: balance,
+              ),
               const SizedBox(height: 20),
               RecentTransactionsSection(
                 transactions: transactions.take(5).toList(),
+                allTransactions: transactions,
               ),
             ],
           ),
