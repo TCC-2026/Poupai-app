@@ -32,16 +32,28 @@ class RecentTransactionsSection extends StatelessWidget {
           const SizedBox(height: 10),
           _buildInsightCard(context),
           const SizedBox(height: 25),
-          Text(
-            "Análise Mensal",
-            style: TextStyle(color: onSurface, fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              const Icon(Icons.bar_chart, color: AppColors.primary, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                "Receitas vs Despesas",
+                style: TextStyle(color: onSurface, fontWeight: FontWeight.bold),
+              ),
+            ],
           ),
           const SizedBox(height: 15),
           FinancialBarChart(transactions: allTransactions),
           const SizedBox(height: 25),
-          Text(
-            "Últimas Transações",
-            style: TextStyle(color: onSurface, fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              const Icon(Icons.history, color: AppColors.primary, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                "Últimas Transações",
+                style: TextStyle(color: onSurface, fontWeight: FontWeight.bold),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           if (transactions.isEmpty)

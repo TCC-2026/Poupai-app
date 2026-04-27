@@ -3,6 +3,7 @@ import '../constants/app_colors.dart';
 import 'app_card.dart';
 import '../../features/transactions/models/transaction_model.dart';
 import '../utils/currency_formatter.dart';
+import '../constants/app_categories.dart';
 
 class TransactionTile extends StatelessWidget {
   final TransactionModel transaction;
@@ -13,21 +14,6 @@ class TransactionTile extends StatelessWidget {
     required this.transaction,
     this.isCompact = false,
   });
-
-  static final Map<String, IconData> _categoryIcons = {
-    'Alimentação': Icons.fastfood,
-    'Transporte': Icons.directions_car,
-    'Moradia': Icons.home,
-    'Saúde': Icons.medical_services,
-    'Lazer': Icons.videogame_asset,
-    'Educação': Icons.menu_book,
-    'Assinaturas': Icons.apps,
-    'Vestuário': Icons.checkroom,
-    'Viagem': Icons.flight,
-    'Investimentos': Icons.trending_up,
-    'Outros': Icons.add,
-    'Receita': Icons.attach_money,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +57,7 @@ class TransactionTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
-              _categoryIcons[transaction.category] ?? Icons.category, 
+              AppCategories.allCategories[transaction.category] ?? Icons.category, 
               color: isDark ? Colors.orangeAccent : Colors.deepOrange, 
               size: 24
             ),

@@ -17,7 +17,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   final _repository = TransactionRepository();
   String _activeFilter = 'Todos';
 
-  final List<String> _filters = ['Todos', 'Receitas', 'Despesas', 'Alimentação', 'Transporte'];
+  final List<String> _filters = ['Todos', 'Receitas', 'Despesas', 'Alimentação', 'Transporte', 'Lazer', 'Assinaturas', 'Aportes'];
 
   @override
   Widget build(BuildContext context) {
