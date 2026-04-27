@@ -185,74 +185,104 @@ class _FinancialBarChartState extends State<FinancialBarChart> {
   }
 
   Widget _buildFilterSelector(bool isDark, Color textSecondary, Color chipBg) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          ...ChartFilter.values.map((filter) {
-            if (filter == ChartFilter.year) return const SizedBox();
-            
-            final isSelected = _selectedFilter == filter;
-            String label = "";
-            switch (filter) {
-              case ChartFilter.month: label = "Mês Atual"; break;
-              case ChartFilter.threeMonths: label = "3 Meses"; break;
-              case ChartFilter.sixMonths: label = "6 Meses"; break;
-              case ChartFilter.twelveMonths: label = "1 ano"; break;
-              case ChartFilter.max: label = "Máximo"; break;
-              default: label = "";
-            }
+    return SizedBox(
+      width: double.infinity,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        // Adicionando padding interno para compensar o padding do pai e permitir scroll até a borda
+        padding: const EdgeInsets.symmetric(horizontal: 4), 
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ...ChartFilter.values.map((filter) {
+              if (filter == ChartFilter.year) return const SizedBox();
+              
+              final isSelected = _selectedFilter == filter;
+              String label = "";
+              switch (filter) {
+                case ChartFilter.month: label = "Mês Atual"; break;
+                case ChartFilter.threeMonths: label = "3 Meses"; break;
+                case ChartFilter.sixMonths: label = "6 Meses"; break;
+                case ChartFilter.twelveMonths: label = "1 ano"; break;
+                case ChartFilter.max: label = "Máximo"; break;
+                default: label = "";
+              }
 
-            return Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text(label),
-                selected: isSelected,
-                onSelected: (val) {
-                  if (val) {
-                    setState(() => _selectedFilter = filter);
-                    _processData();
-                  }
-                },
-                selectedColor: AppColors.primary,
-                labelStyle: GoogleFonts.inter(
-                  color: isSelected ? Colors.black : textSecondary,
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                ),
-                backgroundColor: chipBg,
-                side: BorderSide(
-                  color: isSelected ? AppColors.primary : (isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.1)),
-                ),
-                showCheckmark: false,
-              ),
-            );
-          }),
-          // Filtro de Ano Especial
-          PopupMenuButton<int>(
-            offset: const Offset(0, 40),
-            onSelected: (year) {
-              setState(() {
-                _selectedYear = year;
-                _selectedFilter = ChartFilter.year;
-              });
-              _processData();
-            },
-            itemBuilder: (context) => _availableYears.map((year) {
-              return PopupMenuItem<int>(
-                value: year,
-                child: Text(
-                  year.toString(),
-                  style: GoogleFonts.inter(fontSize: 14),
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text(
+                    label,
+                    style: GoogleFonts.inter(
+                      color: isSelected ? Colors.black : textSecondary,
+                      fontSize: 12,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    ),
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                  ),
+                  selected: isSelected,
+                  onSelected: (val) {
+                    if (val) {
+                      setState(() => _selectedFilter = filter);
+                      _processData();
+                    }
+                  },
+                  selectedColor: AppColors.primary,
+                  backgroundColor: chipBg,
+                  side: BorderSide(
+                    color: isSelected ? AppColors.primary : (isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.1)),
+                  ),
+                  showCheckmark: false,
+                  // Aumentando paddings para garantir que o texto NUNCA seja cortado
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               );
-            }).toList(),
-            child: IgnorePointer(
-              child: ChoiceChip(
-                label: Row(
+            }),
+            // Filtro de Ano Especial - Refeito com Container para evitar bugs de clique do ChoiceChip
+            PopupMenuButton<int>(
+              offset: const Offset(0, 40),
+              onSelected: (year) {
+                setState(() {
+                  _selectedYear = year;
+                  _selectedFilter = ChartFilter.year;
+                });
+                _processData();
+              },
+              itemBuilder: (context) => _availableYears.map((year) {
+                return PopupMenuItem<int>(
+                  value: year,
+                  child: Text(
+                    year.toString(),
+                    style: GoogleFonts.inter(fontSize: 14),
+                  ),
+                );
+              }).toList(),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: _selectedFilter == ChartFilter.year ? AppColors.primary : chipBg,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: _selectedFilter == ChartFilter.year 
+                        ? AppColors.primary 
+                        : (isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.1)),
+                  ),
+                ),
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_selectedFilter == ChartFilter.year ? _selectedYear.toString() : "Ano"),
+                    Text(
+                      _selectedFilter == ChartFilter.year ? _selectedYear.toString() : "Ano",
+                      style: GoogleFonts.inter(
+                        color: _selectedFilter == ChartFilter.year ? Colors.black : textSecondary,
+                        fontSize: 12,
+                        fontWeight: _selectedFilter == ChartFilter.year ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
                     const SizedBox(width: 4),
                     Icon(
                       Icons.keyboard_arrow_down,
@@ -261,23 +291,11 @@ class _FinancialBarChartState extends State<FinancialBarChart> {
                     ),
                   ],
                 ),
-                selected: _selectedFilter == ChartFilter.year,
-                onSelected: (_) {}, // Necessário para manter o estilo de chip selecionável
-                selectedColor: AppColors.primary,
-                labelStyle: GoogleFonts.inter(
-                  color: _selectedFilter == ChartFilter.year ? Colors.black : textSecondary,
-                  fontSize: 12,
-                  fontWeight: _selectedFilter == ChartFilter.year ? FontWeight.bold : FontWeight.normal,
-                ),
-                backgroundColor: chipBg,
-                side: BorderSide(
-                  color: _selectedFilter == ChartFilter.year ? AppColors.primary : (isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.1)),
-                ),
-                showCheckmark: false,
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 16), // Espaço extra no final para o scroll
+          ],
+        ),
       ),
     );
   }

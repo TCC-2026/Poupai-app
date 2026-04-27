@@ -152,13 +152,17 @@ class _FinancialHeaderState extends State<FinancialHeader> {
               ],
             ),
             const SizedBox(height: 8),
-            Text(
-              _isVisible ? CurrencyFormatter.format(widget.saldoTotal) : "R\$ •••••••",
-              style: GoogleFonts.inter(
-                color: textPrimary,
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-                letterSpacing: _isVisible ? 0 : 2,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _isVisible ? CurrencyFormatter.format(widget.saldoTotal) : "R\$ •••••••",
+                style: GoogleFonts.inter(
+                  color: textPrimary,
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: _isVisible ? 0 : 2,
+                ),
               ),
             ),
             const SizedBox(height: 24),
@@ -170,28 +174,35 @@ class _FinancialHeaderState extends State<FinancialHeader> {
             ),
             const SizedBox(height: 20),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _buildIndicator(
-                  label: "Receitas",
-                  value: widget.receitas,
-                  color: AppColors.positive,
-                  icon: Icons.arrow_upward,
-                  textTertiary: textTertiary,
+                Expanded(
+                  child: _buildIndicator(
+                    label: "Receitas",
+                    value: widget.receitas,
+                    color: AppColors.positive,
+                    icon: Icons.arrow_upward,
+                    textTertiary: textTertiary,
+                  ),
                 ),
-                _buildIndicator(
-                  label: "Despesas",
-                  value: widget.despesas,
-                  color: AppColors.negative,
-                  icon: Icons.arrow_downward,
-                  textTertiary: textTertiary,
+                const SizedBox(width: 8), // Pequeno espaçamento entre os indicadores
+                Expanded(
+                  child: _buildIndicator(
+                    label: "Despesas",
+                    value: widget.despesas,
+                    color: AppColors.negative,
+                    icon: Icons.arrow_downward,
+                    textTertiary: textTertiary,
+                  ),
                 ),
-                _buildIndicator(
-                  label: "Saldo Mês",
-                  value: saldoMes,
-                  color: saldoMes >= 0 ? AppColors.positive : AppColors.negative,
-                  icon: Icons.account_balance_wallet_outlined,
-                  textTertiary: textTertiary,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildIndicator(
+                    label: "Saldo Mês",
+                    value: saldoMes,
+                    color: saldoMes >= 0 ? AppColors.positive : AppColors.negative,
+                    icon: Icons.account_balance_wallet_outlined,
+                    textTertiary: textTertiary,
+                  ),
                 ),
               ],
             ),
@@ -222,22 +233,29 @@ class _FinancialHeaderState extends State<FinancialHeader> {
               child: Icon(icon, color: color, size: 10),
             ),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: GoogleFonts.inter(
-                color: textTertiary,
-                fontSize: 11,
+            Flexible(
+              child: Text(
+                label,
+                style: GoogleFonts.inter(
+                  color: textTertiary,
+                  fontSize: 11,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
         ),
         const SizedBox(height: 6),
-        Text(
-          _isVisible ? CurrencyFormatter.format(value) : "R\$ •••",
-          style: GoogleFonts.inter(
-            color: color,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            _isVisible ? CurrencyFormatter.format(value) : "R\$ •••",
+            style: GoogleFonts.inter(
+              color: color,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],

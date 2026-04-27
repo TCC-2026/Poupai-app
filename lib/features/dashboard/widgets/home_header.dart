@@ -49,21 +49,25 @@ class HomeHeader extends StatelessWidget {
           textColor: isDark ? Colors.white : theme.colorScheme.primary,
         ),
         const SizedBox(width: 10),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Olá,",
-              style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
-            ),
-            Text(
-              user?.displayName ?? "Usuário",
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black,
-                fontWeight: FontWeight.bold,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "Olá,",
+                style: TextStyle(color: isDark ? Colors.white70 : Colors.black54),
               ),
-            ),
-          ],
+              Text(
+                user?.displayName ?? "Usuário",
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -85,12 +89,15 @@ class HomeHeader extends StatelessWidget {
             style: TextStyle(color: isDark ? Colors.white54 : Colors.black54),
           ),
           const SizedBox(height: 10),
-          Text(
-            CurrencyFormatter.format(balance),
-            style: TextStyle(
-              fontSize: 26,
-              color: isDark ? Colors.white : Colors.black,
-              fontWeight: FontWeight.bold,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              CurrencyFormatter.format(balance),
+              style: TextStyle(
+                fontSize: 26,
+                color: isDark ? Colors.white : Colors.black,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
