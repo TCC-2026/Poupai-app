@@ -8,6 +8,7 @@
 .history
 /conteudo/
 /layout/
+/docs/
 
 # IDE — IntelliJ / Android Studio
 .idea/
