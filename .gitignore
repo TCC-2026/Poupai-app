@@ -25,7 +25,10 @@ ios/Runner/GoogleService-Info.plist
 .windsurfrules
 .kiro/
 .opencode.json
-.claude/settings.local.json
+.claude/
+.mcp.json
+AGENTS.md
+GEMINI.md
 
 
 # Flutter repo-specific
