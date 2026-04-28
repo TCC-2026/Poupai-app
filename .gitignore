@@ -10,6 +10,14 @@
 /layout/
 /docs/
 
+# Plataformas não utilizadas (projeto mobile-only)
+/linux/
+/macos/
+/windows/
+
+# Assets de prototipagem (não usados em produção)
+/assets/proto/
+
 # IDE — IntelliJ / Android Studio
 .idea/
 *.iml
