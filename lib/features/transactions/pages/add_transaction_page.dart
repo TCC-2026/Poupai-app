@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/app_input_field.dart';
+import '../../../core/constants/app_categories.dart';
 import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
 
@@ -23,27 +24,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   final _valueController = TextEditingController(text: '0,00');
   final _descriptionController = TextEditingController();
   DateTime _selectedDate = DateTime.now();
-  String _selectedCategory = 'Alimentação';
-
-  final Map<String, IconData> _expenseCategories = {
-    'Alimentação': Icons.fastfood,
-    'Transporte': Icons.directions_car,
-    'Moradia': Icons.home,
-    'Saúde': Icons.medical_services,
-    'Lazer': Icons.videogame_asset,
-    'Educação': Icons.menu_book,
-    'Assinaturas': Icons.apps,
-    'Vestuário': Icons.checkroom,
-    'Viagem': Icons.flight,
-    'Investimentos': Icons.trending_up,
-    'Outros': Icons.add,
-  };
-
-  final Map<String, IconData> _incomeCategories = {
-    'Investimentos': Icons.trending_up,
-    'Receita': Icons.attach_money,
-    'Outros': Icons.add,
-  };
+  String _selectedCategory = AppCategories.expenseCategories.keys.first;
 
   Future<void> _save() async {
     if (_formKey.currentState!.validate()) {
@@ -92,7 +73,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final categories = _type == TransactionType.income ? _incomeCategories : _expenseCategories;
+    final categories = _type == TransactionType.income ? AppCategories.incomeCategories : AppCategories.expenseCategories;
     final themeColor = _type == TransactionType.income ? AppColors.positive : AppColors.negative;
 
     return Scaffold(
@@ -133,7 +114,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                         activeColor: AppColors.negative,
                         onTap: () => setState(() {
                           _type = TransactionType.expense;
-                          _selectedCategory = 'Alimentação';
+                          _selectedCategory = AppCategories.expenseCategories.keys.first;
                         }),
                       ),
                     ),
@@ -146,7 +127,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                         activeColor: AppColors.positive,
                         onTap: () => setState(() {
                           _type = TransactionType.income;
-                          _selectedCategory = 'Receita';
+                          _selectedCategory = AppCategories.incomeCategories.keys.first;
                         }),
                       ),
                     ),

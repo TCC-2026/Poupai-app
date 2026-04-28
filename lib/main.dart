@@ -6,9 +6,13 @@ import 'firebase_options.dart';
 import 'core/constants/app_colors.dart';
 import 'core/services/theme_controller.dart';
 import 'core/navigation/app_routes.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Inicializa a formatação de datas para o Português (Brasil)
+  await initializeDateFormatting('pt_BR', null);
 
   try {
     await Firebase.initializeApp(
