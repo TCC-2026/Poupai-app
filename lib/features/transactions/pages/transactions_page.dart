@@ -3,6 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/transaction_tile.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/constants/app_categories.dart';
 import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
 
@@ -17,7 +18,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
   final _repository = TransactionRepository();
   String _activeFilter = 'Todos';
 
-  final List<String> _filters = ['Todos', 'Receitas', 'Despesas', 'Alimentação', 'Transporte', 'Lazer', 'Assinaturas', 'Aportes'];
+  final List<String> _filters = [
+    'Todos',
+    'Receitas',
+    'Despesas',
+    ...AppCategories.expenseCategories.keys,
+  ];
 
   @override
   Widget build(BuildContext context) {

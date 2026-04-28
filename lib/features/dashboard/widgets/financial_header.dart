@@ -1,18 +1,20 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../shared/widgets/user_avatar.dart';
 
 class FinancialHeader extends StatefulWidget {
-  final String userName;
+  final User? user;
   final double receitas;
   final double despesas;
   final double saldoTotal;
 
   const FinancialHeader({
     super.key,
-    required this.userName,
+    required this.user,
     required this.receitas,
     required this.despesas,
     required this.saldoTotal,
@@ -24,14 +26,6 @@ class FinancialHeader extends StatefulWidget {
 
 class _FinancialHeaderState extends State<FinancialHeader> {
   bool _isVisible = true;
-
-  String _getInitials(String name) {
-    if (name.isEmpty) return 'U';
-    final parts = name.trim().split(' ');
-    if (parts.length == 1) return parts[0].substring(0, 1).toUpperCase();
-    return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1))
-        .toUpperCase();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,19 +54,15 @@ class _FinancialHeaderState extends State<FinancialHeader> {
   }
 
   Widget _buildUserInfo(Color textPrimary, Color textSecondary) {
+    final displayName = widget.user?.displayName ?? "Usuário";
     return Row(
       children: [
-        CircleAvatar(
+        UserAvatar(
+          user: widget.user,
           radius: 26,
           backgroundColor: AppColors.primary,
-          child: Text(
-            _getInitials(widget.userName),
-            style: GoogleFonts.inter(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-            ),
-          ),
+          textColor: Colors.black,
+          fontSize: 18,
         ),
         const SizedBox(width: 12),
         Column(
@@ -86,7 +76,7 @@ class _FinancialHeaderState extends State<FinancialHeader> {
               ),
             ),
             Text(
-              widget.userName,
+              displayName,
               style: GoogleFonts.inter(
                 color: textPrimary,
                 fontSize: 18,

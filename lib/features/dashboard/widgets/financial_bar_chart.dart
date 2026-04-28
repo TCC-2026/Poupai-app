@@ -20,8 +20,6 @@ class FinancialBarChart extends StatefulWidget {
 class _FinancialBarChartState extends State<FinancialBarChart> {
   ChartFilter _selectedFilter = ChartFilter.sixMonths;
   int _selectedYear = DateTime.now().year;
-  static const Color incomeColor = Color(0xFF00E676);
-  static const Color expenseColor = Color(0xFFFF4081);
   static const double barWidth = 8.0;
 
   List<FinancialEntry> _filteredEntries = [];
@@ -195,9 +193,7 @@ class _FinancialBarChartState extends State<FinancialBarChart> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ...ChartFilter.values.map((filter) {
-              if (filter == ChartFilter.year) return const SizedBox();
-              
+            ...ChartFilter.values.where((f) => f != ChartFilter.year).map((filter) {
               final isSelected = _selectedFilter == filter;
               String label = "";
               switch (filter) {
@@ -206,7 +202,7 @@ class _FinancialBarChartState extends State<FinancialBarChart> {
                 case ChartFilter.sixMonths: label = "6 Meses"; break;
                 case ChartFilter.twelveMonths: label = "1 ano"; break;
                 case ChartFilter.max: label = "Máximo"; break;
-                default: label = "";
+                case ChartFilter.year: break;
               }
 
               return Padding(
@@ -225,7 +221,7 @@ class _FinancialBarChartState extends State<FinancialBarChart> {
                   selected: isSelected,
                   onSelected: (val) {
                     if (val) {
-                      setState(() => _selectedFilter = filter);
+                      _selectedFilter = filter;
                       _processData();
                     }
                   },
@@ -246,10 +242,8 @@ class _FinancialBarChartState extends State<FinancialBarChart> {
             PopupMenuButton<int>(
               offset: const Offset(0, 40),
               onSelected: (year) {
-                setState(() {
-                  _selectedYear = year;
-                  _selectedFilter = ChartFilter.year;
-                });
+                _selectedYear = year;
+                _selectedFilter = ChartFilter.year;
                 _processData();
               },
               itemBuilder: (context) => _availableYears.map((year) {
@@ -403,13 +397,13 @@ class _FinancialBarChartState extends State<FinancialBarChart> {
           barRods: [
             BarChartRodData(
               toY: entry.income,
-              color: incomeColor,
+              color: AppColors.positive,
               width: barWidth,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
             ),
             BarChartRodData(
               toY: entry.expense,
-              color: expenseColor,
+              color: AppColors.negative,
               width: barWidth,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
             ),
@@ -423,9 +417,9 @@ class _FinancialBarChartState extends State<FinancialBarChart> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        _legendItem("Receita", incomeColor, textSecondary),
+        _legendItem("Receita", AppColors.positive, textSecondary),
         const SizedBox(width: 16),
-        _legendItem("Despesa", expenseColor, textSecondary),
+        _legendItem("Despesa", AppColors.negative, textSecondary),
       ],
     );
   }

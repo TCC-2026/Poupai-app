@@ -13,7 +13,9 @@ lib/
 ├── main.dart
 ├── firebase_options.dart
 ├── core/
-│   ├── constants/app_colors.dart       # Todas as cores do app — usar aqui, nunca inline
+│   ├── constants/
+│   │   ├── app_colors.dart             # Todas as cores do app — usar aqui, nunca inline
+│   │   └── app_categories.dart         # Categorias de receitas e despesas — fonte única de verdade
 │   ├── navigation/app_routes.dart      # Roteamento centralizado — usar AppRoutes.<nome> nas navegações
 │   ├── interfaces/
 │   │   ├── i_auth_repository.dart      # Contrato para AuthRepository
@@ -39,7 +41,12 @@ lib/
 │   │   ├── repositories/auth_repository.dart
 │   │   └── widgets/auth_input_field.dart
 │   ├── dashboard/
-│   │   └── pages/dashboard_page.dart  # Shell principal com 5 abas
+│   │   ├── models/financial_entry.dart # Modelo de entrada para o gráfico (data, income, expense)
+│   │   ├── pages/dashboard_page.dart   # Shell principal com 5 abas
+│   │   └── widgets/
+│   │       ├── financial_header.dart   # Header com saudação, saldo ocultável e indicadores do mês
+│   │       ├── financial_bar_chart.dart # Gráfico de barras receitas vs despesas (fl_chart)
+│   │       └── recent_transactions_section.dart  # Gráfico + últimas transações
 │   ├── transactions/
 │   │   ├── models/transaction_model.dart   # Modelo de transação (com TransactionType enum)
 │   │   ├── pages/
@@ -48,11 +55,6 @@ lib/
 │   │   └── repositories/transaction_repository.dart
 │   └── profile/
 │       └── pages/profile_page.dart
-├── features/dashboard/
-│   ├── pages/dashboard_page.dart
-│   └── widgets/
-│       ├── financial_header.dart       # Header com saudação, saldo ocultável e indicadores
-│       └── recent_transactions_section.dart  # Insights + últimas transações
 └── shared/
     ├── widgets/user_avatar.dart
     └── repositories/                  # Pasta vazia
@@ -79,7 +81,9 @@ lib/
 
 - **Nomenclatura de arquivos:** `snake_case` com sufixo do tipo (`_page`, `_controller`, `_repository`, `_widget`). Todos os arquivos em inglês.
 - **Cores:** Sempre usar `AppColors`. Nunca `Color(0xFF...)` inline.
+- **Categorias:** Sempre usar `AppCategories` de `core/constants/app_categories.dart`. Nunca duplicar listas de categorias localmente.
 - **Widgets reutilizáveis:** Usar `AppButton`, `AppInputField`, `AppCard` de `core/widgets/`. Não criar variantes ad-hoc.
+- **Avatar de usuário:** Usar `UserAvatar` de `shared/widgets/user_avatar.dart`. Não criar `CircleAvatar` com lógica de iniciais inline.
 - **Modelo de transação:** Usar **somente** `features/transactions/models/transaction_model.dart`.
 - **Rotas:** Usar `AppRoutes.<constante>` em vez de strings literais (`'/dashboard'`, `'/login'`, etc.).
 
@@ -110,7 +114,7 @@ lib/
 | RF006/RF007 | Inserção de receitas e despesas | Implementado |
 | RF008/RF009/RF021 | Limites de gastos por categoria | **Pendente** (aba Metas é placeholder) |
 | RF010 | Lista de lançamentos com filtros | Parcial |
-| RF011 | Dashboard gráfico | **Pendente** (`fl_chart` já no pubspec) |
+| RF011 | Dashboard gráfico | Implementado (`FinancialBarChart` com filtros por período) |
 | RF012 | Exportação XLSX/CSV | **Pendente** |
 | RF013 | Resumos diários via IA | **Pendente** |
 | RF014 | Busca por período/item | Parcial |
@@ -141,13 +145,20 @@ lib/
 
 ## Débitos Técnicos Conhecidos
 
-1. **`fl_chart`** no pubspec sem uso — implementar RF011 ou remover o pacote.
-2. **Sem testes** — nenhum arquivo em `/test/`.
-3. **Sem `Semantics`** — acessibilidade não implementada (RNF002).
-4. **README** com marcadores de conflito de merge não resolvidos.
-5. **`AuthInputField`** duplica parcialmente `AppInputField` — unificar quando possível.
-6. **`BuildContext` async gaps** em `profile_page.dart:211` e `:218` — avisos do linter pré-existentes.
-7. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, isso é aceitável no escopo do TCC.
+1. **Sem testes** — nenhum arquivo em `/test/`.
+2. **Sem `Semantics`** — acessibilidade não implementada (RNF002).
+3. **README** com marcadores de conflito de merge não resolvidos.
+4. **`AuthInputField`** duplica parcialmente `AppInputField` — unificar quando possível.
+5. **`BuildContext` async gaps** em `profile_page.dart:211` e `:218` — avisos do linter pré-existentes.
+6. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, isso é aceitável no escopo do TCC.
+7. **Seletor de mês em `transactions_page.dart`** hardcoded com lista estática — não reflete meses reais das transações.
+
+---
+
+## Plano de Sprints
+
+Detalhado em [`docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md`](docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md).  
+**Deadline:** 9 de junho de 2026 — 6 sprints semanais (28 abr – 8 jun).
 
 ---
 
