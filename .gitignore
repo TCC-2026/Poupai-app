@@ -8,6 +8,36 @@
 .history
 /conteudo/
 /layout/
+/docs/
+
+# Plataformas não utilizadas (projeto mobile-only)
+/linux/
+/macos/
+/windows/
+
+# Assets de prototipagem (não usados em produção)
+/assets/proto/
+
+# IDE — IntelliJ / Android Studio
+.idea/
+*.iml
+
+# Flutter metadata
+.metadata
+
+# Firebase — não commitar (reconstruir a partir do console do Firebase)
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+
+# Ferramentas de IA / editores pessoais
+.cursorrules
+.windsurfrules
+.kiro/
+.opencode.json
+.claude/
+.mcp.json
+AGENTS.md
+GEMINI.md
 
 
 # Flutter repo-specific
@@ -118,3 +148,5 @@ app.*.symbols
 !**/ios/**/default.perspectivev3
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
 !/dev/ci/**/Gemfile.lock
+# Added by code-review-graph
+.code-review-graph/
