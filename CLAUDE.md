@@ -69,6 +69,7 @@ lib/
 - **Interfaces:** `IAuthRepository` e `ITransactionRepository` em `core/interfaces/`. Repositories concretos implementam essas interfaces.
 - **Banco de dados:** Cloud Firestore. Estrutura: `/users/{uid}/receitas` e `/users/{uid}/despesas` (subcoleções separadas por tipo).
 - **Autenticação:** Firebase Auth — email/senha, Google Sign-In, Apple Sign-In.
+- **Configuração Android:** O plugin Gradle `google-services` foi removido para permitir o build sem o arquivo `google-services.json`, utilizando apenas o `firebase_options.dart`.
 - **Roteamento:** Centralizado em `core/navigation/app_routes.dart`. Usar sempre `AppRoutes.<constante>` nas navegações nomeadas. Para telas fora do mapa de rotas (ex: `AddTransactionPage`), ainda se usa `MaterialPageRoute` diretamente.
 - **themeController:** Singleton em `core/services/theme_controller.dart`. Nunca importar de `main.dart`.
 - **Auth state no startup:** `main.dart` verifica `FirebaseAuth.instance.currentUser` após `Firebase.initializeApp()` e passa `initialRoute` para `MainApp`. Usuários já logados vão direto ao dashboard.

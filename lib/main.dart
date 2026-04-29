@@ -18,7 +18,8 @@ void main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-
+    
+    // Inicializa o GoogleSignIn para a versão 7.2.0+
     await GoogleSignIn.instance.initialize(
       serverClientId: '241209826107-l46jbss9n3kdv2s742hs6sq3a4bto8bp.apps.googleusercontent.com',
     );

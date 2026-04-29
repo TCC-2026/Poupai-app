@@ -1,12 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   
-  // Reutiliza a instância global se configurada, ou cria uma nova básica
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
 
   /// Registra um novo usuário com e-mail e senha e salva no banco de dados
@@ -48,34 +48,30 @@ class AuthService {
   Future<UserCredential> signInWithGoogle() async {
     try {
       // 1. Inicia o fluxo de autenticação interativo
-      final GoogleSignInAccount? googleUser = await _googleSignIn.authenticate();
+      final googleUser = await _googleSignIn.authenticate();
 
-      if (googleUser == null) {
-        throw 'Login cancelado pelo usuário.';
-      }
-
-      // 2. Obtém os detalhes de autenticação (Identity)
+      // 2. Obtém os detalhes de autenticação
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
       
-      // 3. Obtém a autorização para obter o accessToken (v7.0.0+)
-      final authorization = await googleUser.authorizationClient.authorizeScopes(['email', 'profile', 'openid']);
-
-      // 4. Cria a credencial para o Firebase
+      // 3. Cria a credencial para o Firebase
       final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: authorization.accessToken,
         idToken: googleAuth.idToken,
       );
 
-      // 5. Faz o login no Firebase
+      // 4. Faz o login no Firebase
       return await _auth.signInWithCredential(credential);
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
     } catch (e) {
+      debugPrint('Erro no Google Sign-In (AuthService): $e');
       // Caso ocorra erro de plataforma ou rede
       if (e.toString().contains('network_error')) {
         throw 'Falha na conexão de rede ao tentar logar com o Google.';
       }
-      throw 'Ocorreu um erro ao tentar fazer login com o Google.';
+      if (e.toString().contains('Login cancelado')) {
+        rethrow;
+      }
+      throw 'Ocorreu um erro ao tentar fazer login com o Google. Verifique sua conexão e tente novamente.';
     }
   }
 
