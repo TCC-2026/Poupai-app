@@ -147,3 +147,8 @@ app.*.symbols
 !/dev/ci/**/Gemfile.lock
 # Added by code-review-graph
 .code-review-graph/
+
+# Migração one-shot (não commitar)
+migrate.js
+serviceAccountKey.json
+MIGRATION_INSTRUCTIONS.md
