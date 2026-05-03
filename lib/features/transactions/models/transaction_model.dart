@@ -36,9 +36,9 @@ class TransactionModel {
       titulo: map['titulo'] as String? ?? '',
       value: (map['value'] as num).toDouble(),
       date: DateTime.parse(map['date'] as String),
-      category: map['category'] as String,
+      category: map['category'] as String? ?? '',
       description: map['description'] ?? '',
-      type: map['type'] == 'income' ? TransactionType.income : TransactionType.expense,
+      type: TransactionType.values.byName(map['type'] as String? ?? 'expense'),
     );
   }
 }
