@@ -41,11 +41,18 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pages,
-      ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        // Aqui você pode adicionar uma lógica para confirmar se o usuário quer sair do app
+        // ou apenas ignorar o comando de voltar se ele estiver na home.
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _currentIndex,
+          children: _pages,
+        ),
       floatingActionButton: _currentIndex == 0 || _currentIndex == 1
           ? FloatingActionButton(
               backgroundColor: AppColors.primary,
@@ -71,7 +78,7 @@ class _DashboardPageState extends State<DashboardPage> {
           BottomNavigationBarItem(icon: Icon(Icons.person_outline), activeIcon: Icon(Icons.person), label: "Perfil"),
         ],
       ),
-    );
+    ),);
   }
 }
 

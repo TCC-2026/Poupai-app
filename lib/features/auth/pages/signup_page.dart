@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/app_input_field.dart';
+import '../../../core/navigation/app_routes.dart';
 import '../controllers/signup_controller.dart';
 
 class SignupPage extends StatefulWidget {
@@ -173,78 +174,84 @@ class _SignupPageState extends State<SignupPage> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildStepHeader(context, '👋', 'Como você quer ser chamado?', 'Vamos personalizar sua experiência'),
-        AppInputField(
-          controller: _controller.nameController,
-          hintText: 'Ex: João, Maria, Carlos...',
-          prefixIcon: Icons.person_outline,
-          onChanged: _controller.onFieldChanged,
-        ),
-        const SizedBox(height: 32),
-        Row(
-          children: [
-            Expanded(child: Divider(color: isDark ? AppColors.cardDark : AppColors.surfaceLight)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'ou', 
-                style: TextStyle(color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight)
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildStepHeader(context, '👋', 'Como você quer ser chamado?', 'Vamos personalizar sua experiência'),
+          AppInputField(
+            controller: _controller.nameController,
+            hintText: 'Ex: João, Maria, Carlos...',
+            prefixIcon: Icons.person_outline,
+            onChanged: _controller.onFieldChanged,
+          ),
+          const SizedBox(height: 32),
+          Row(
+            children: [
+              Expanded(child: Divider(color: isDark ? AppColors.cardDark : AppColors.surfaceLight)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'ou', 
+                  style: TextStyle(color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight)
+                ),
               ),
+              Expanded(child: Divider(color: isDark ? AppColors.cardDark : AppColors.surfaceLight)),
+            ],
+          ),
+          const SizedBox(height: 24),
+          OutlinedButton.icon(
+            onPressed: _controller.isLoading ? null : _controller.signUpWithGoogle,
+            icon: Image.network(
+              'https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg',
+              height: 24,
+              errorBuilder: (_, __, ___) => const Icon(Icons.g_mobiledata, size: 24),
             ),
-            Expanded(child: Divider(color: isDark ? AppColors.cardDark : AppColors.surfaceLight)),
-          ],
-        ),
-        const SizedBox(height: 24),
-        OutlinedButton.icon(
-          onPressed: _controller.isLoading ? null : _controller.signUpWithGoogle,
-          icon: Image.network(
-            'https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg',
-            height: 24,
-            errorBuilder: (_, __, ___) => const Icon(Icons.g_mobiledata, size: 24),
+            label: const Text('Cadastrar com Google'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 56),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              side: BorderSide(color: isDark ? AppColors.cardDark : AppColors.surfaceLight),
+            ),
           ),
-          label: const Text('Cadastrar com Google'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 56),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            side: BorderSide(color: isDark ? AppColors.cardDark : AppColors.surfaceLight),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildEmailStep(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildStepHeader(context, '📧', 'Qual é o seu e-mail?', 'Usaremos para criar seu acesso seguro'),
-        AppInputField(
-          controller: _controller.emailController,
-          hintText: 'seuemail@exemplo.com',
-          prefixIcon: Icons.mail_outline,
-          keyboardType: TextInputType.emailAddress,
-          onChanged: _controller.onFieldChanged,
-        ),
-      ],
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildStepHeader(context, '📧', 'Qual é o seu e-mail?', 'Usaremos para criar seu acesso seguro'),
+          AppInputField(
+            controller: _controller.emailController,
+            hintText: 'seuemail@exemplo.com',
+            prefixIcon: Icons.mail_outline,
+            keyboardType: TextInputType.emailAddress,
+            onChanged: _controller.onFieldChanged,
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildPhoneStep(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildStepHeader(context, '📱', 'Seu número de celular', 'Para recuperar sua conta se precisar'),
-        AppInputField(
-          controller: _controller.phoneController,
-          hintText: '(11) 91234-5678',
-          prefixIcon: Icons.phone_outlined,
-          keyboardType: TextInputType.phone,
-          onChanged: _controller.onFieldChanged,
-        ),
-      ],
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildStepHeader(context, '📱', 'Seu número de celular', 'Para recuperar sua conta se precisar'),
+          AppInputField(
+            controller: _controller.phoneController,
+            hintText: '(11) 91234-5678',
+            prefixIcon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
+            onChanged: _controller.onFieldChanged,
+          ),
+        ],
+      ),
     );
   }
 
@@ -380,7 +387,7 @@ class _SignupPageState extends State<SignupPage> {
                 onPressed: () {
                   Navigator.pushNamedAndRemoveUntil(
                     context,
-                    '/dashboard',
+                    AppRoutes.dashboard,
                     (route) => false,
                   );
                 },
@@ -392,18 +399,20 @@ class _SignupPageState extends State<SignupPage> {
   }
 
   Widget _buildConfirmPasswordStep(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildStepHeader(context, '🔑', 'Confirme sua senha', 'Repita a senha para garantir que está correta'),
-        AppInputField(
-          controller: _controller.confirmPasswordController,
-          hintText: 'Digite a senha novamente',
-          prefixIcon: Icons.lock_outline,
-          isPassword: true,
-          onChanged: _controller.onFieldChanged,
-        ),
-      ],
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildStepHeader(context, '🔑', 'Confirme sua senha', 'Repita a senha para garantir que está correta'),
+          AppInputField(
+            controller: _controller.confirmPasswordController,
+            hintText: 'Digite a senha novamente',
+            prefixIcon: Icons.lock_outline,
+            isPassword: true,
+            onChanged: _controller.onFieldChanged,
+          ),
+        ],
+      ),
     );
   }
 
@@ -411,54 +420,56 @@ class _SignupPageState extends State<SignupPage> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildStepHeader(context, '💰', 'Saldo inicial', 'Quanto você tem disponível hoje para começar?'),
-        AppInputField(
-          controller: _controller.balanceController,
-          hintText: '0,00',
-          prefixIcon: Icons.account_balance_wallet_outlined,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: _controller.onFieldChanged,
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
-            TextInputFormatter.withFunction((oldValue, newValue) {
-              // Garante apenas um ponto ou vírgula
-              final count = newValue.text.split(RegExp(r'[,.]')).length - 1;
-              if (count > 1) return oldValue;
-              return newValue;
-            }),
-          ],
-        ),
-        const SizedBox(height: 24),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.cardDark : AppColors.surfaceLight,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.3),
-            ),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.info_outline, color: AppColors.primary, size: 20),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Confira o valor com atenção! Este saldo será usado para inicializar sua conta e aparecerá no seu extrato como "Saldo Inicial".',
-                  style: TextStyle(
-                    color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
-                ),
-              ),
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildStepHeader(context, '💰', 'Saldo inicial', 'Quanto você tem disponível hoje para começar?'),
+          AppInputField(
+            controller: _controller.balanceController,
+            hintText: '0,00',
+            prefixIcon: Icons.account_balance_wallet_outlined,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: _controller.onFieldChanged,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
+              TextInputFormatter.withFunction((oldValue, newValue) {
+                // Garante apenas um ponto ou vírgula
+                final count = newValue.text.split(RegExp(r'[,.]')).length - 1;
+                if (count > 1) return oldValue;
+                return newValue;
+              }),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 24),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.cardDark : AppColors.surfaceLight,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.3),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.info_outline, color: AppColors.primary, size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Confira o valor com atenção! Este saldo será usado para inicializar sua conta e aparecerá no seu extrato como "Saldo Inicial".',
+                    style: TextStyle(
+                      color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
