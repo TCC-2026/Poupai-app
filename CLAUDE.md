@@ -48,7 +48,7 @@ lib/
 │   │       ├── financial_bar_chart.dart # Gráfico de barras receitas vs despesas (fl_chart)
 │   │       └── recent_transactions_section.dart  # Gráfico + últimas transações
 │   ├── transactions/
-│   │   ├── models/transaction_model.dart   # Modelo de transação (com TransactionType enum)
+│   │   ├── models/transaction_model.dart   # Modelo de transação (com TransactionType enum e campo titulo obrigatório)
 │   │   ├── pages/
 │   │   │   ├── add_transaction_page.dart
 │   │   │   └── transactions_page.dart
@@ -67,7 +67,7 @@ lib/
 - **State management:** `ChangeNotifier` para tema global; `StatefulWidget` para estado local; `StreamBuilder` para dados em tempo real do Firestore.
 - **Camadas:** Pages (UI) → Controllers (lógica de formulário) → Repositories (Firestore/Firebase) → Services (utilitários cross-cutting).
 - **Interfaces:** `IAuthRepository` e `ITransactionRepository` em `core/interfaces/`. Repositories concretos implementam essas interfaces.
-- **Banco de dados:** Cloud Firestore. Estrutura: `/users/{uid}/receitas` e `/users/{uid}/despesas` (subcoleções separadas por tipo).
+- **Banco de dados:** Cloud Firestore. Estrutura: `/users/{uid}/transacoes` (coleção única com campo `type: 'income' | 'expense'`).
 - **Autenticação:** Firebase Auth — email/senha, Google Sign-In, Apple Sign-In.
 - **Configuração Android:** Plugin Gradle `google-services` ativo; `android/app/google-services.json` está commitado no repositório (privado). Não remover — necessário para Google Sign-In e Firebase.
 - **Roteamento:** Centralizado em `core/navigation/app_routes.dart`. Usar sempre `AppRoutes.<constante>` nas navegações nomeadas. Para telas fora do mapa de rotas (ex: `AddTransactionPage`), ainda se usa `MaterialPageRoute` diretamente.
@@ -120,11 +120,11 @@ lib/
 | RF005 | Exclusão de conta | **Pendente** |
 | RF006/RF007 | Inserção de receitas e despesas | Implementado |
 | RF008/RF009/RF021 | Limites de gastos por categoria | **Pendente** (aba Metas é placeholder) |
-| RF010 | Lista de lançamentos com filtros | Parcial |
+| RF010 | Lista de lançamentos com filtros | Implementado |
 | RF011 | Dashboard gráfico | Implementado (`FinancialBarChart` com filtros por período) |
 | RF012 | Exportação XLSX/CSV | **Pendente** |
 | RF013 | Resumos diários via IA | **Pendente** |
-| RF014 | Busca por período/item | Parcial |
+| RF014 | Busca por período/item | Implementado |
 | RF015 | Categorização automática via IA | **Pendente** |
 | RF016 | Agente IA via WhatsApp | **Pendente** (aba IA Coach é placeholder) |
 | RF017/RF018 | Notificações de vencimento e gastos | **Pendente** |
