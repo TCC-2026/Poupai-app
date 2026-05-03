@@ -14,6 +14,7 @@ class AuthService {
     required String email,
     required String password,
     required String name,
+    double initialBalance = 0.0,
     String? phone,
   }) async {
     try {
@@ -30,8 +31,24 @@ class AuthService {
         'name': name,
         'email': email,
         'phone': phone ?? '',
+        'initialBalance': initialBalance,
         'createdAt': FieldValue.serverTimestamp(),
       });
+
+      // Se houver um saldo inicial, cria uma transação de receita correspondente
+      if (initialBalance > 0) {
+        await _firestore
+            .collection('users')
+            .doc(userCredential.user!.uid)
+            .collection('receitas')
+            .add({
+          'value': initialBalance,
+          'date': DateTime.now().toIso8601String(),
+          'category': 'Outros',
+          'description': 'Saldo Inicial',
+          'type': 'income',
+        });
+      }
 
       await userCredential.user?.reload();
       
@@ -39,7 +56,16 @@ class AuthService {
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
     } catch (e) {
-      throw 'Ocorreu um erro ao tentar criar a conta.';
+      // Se o usuário foi criado no Auth, mas o processo falhou depois (ex: Firestore),
+      // removemos o usuário para permitir que ele tente novamente sem erro de "e-mail em uso".
+      if (_auth.currentUser != null) {
+        try {
+          await _auth.currentUser!.delete();
+        } catch (deleteError) {
+          debugPrint('Erro ao limpar usuário após falha: $deleteError');
+        }
+      }
+      throw e.toString();
     }
   }
 
@@ -98,6 +124,57 @@ class AuthService {
         return 'Verifique sua conexão com a internet.';
       default:
         return 'Erro na autenticação: ${e.message ?? 'Erro desconhecido'}';
+    }
+  }
+
+  /// Finaliza o cadastro de um usuário que fez login social (Google/Apple)
+  Future<void> finalizeSocialSignup({
+    required String name,
+    required String phone,
+    double initialBalance = 0.0,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) throw 'Usuário não autenticado';
+
+    try {
+      // Atualiza o nome de exibição se necessário
+      await user.updateDisplayName(name);
+
+      // Salva os dados complementares no Cloud Firestore
+      await _firestore.collection('users').doc(user.uid).set({
+        'name': name,
+        'email': user.email,
+        'phone': phone,
+        'initialBalance': initialBalance,
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      // Se houver um saldo inicial, cria uma transação de receita correspondente
+      if (initialBalance > 0) {
+        // Verifica se já existe um saldo inicial para evitar duplicidade
+        final snapshot = await _firestore
+            .collection('users')
+            .doc(user.uid)
+            .collection('receitas')
+            .where('description', isEqualTo: 'Saldo Inicial')
+            .get();
+
+        if (snapshot.docs.isEmpty) {
+          await _firestore
+              .collection('users')
+              .doc(user.uid)
+              .collection('receitas')
+              .add({
+            'value': initialBalance,
+            'date': DateTime.now().toIso8601String(),
+            'category': 'Outros',
+            'description': 'Saldo Inicial',
+            'type': 'income',
+          });
+        }
+      }
+    } catch (e) {
+      throw 'Erro ao finalizar o cadastro social: $e';
     }
   }
 

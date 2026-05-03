@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../constants/app_colors.dart';
 
 class AppInputField extends StatefulWidget {
@@ -14,6 +15,8 @@ class AppInputField extends StatefulWidget {
   final bool readOnly;
   final VoidCallback? onTap;
 
+  final List<TextInputFormatter>? inputFormatters;
+
   const AppInputField({
     super.key,
     required this.controller,
@@ -27,6 +30,7 @@ class AppInputField extends StatefulWidget {
     this.maxLines = 1,
     this.readOnly = false,
     this.onTap,
+    this.inputFormatters,
   });
 
   @override
@@ -67,6 +71,7 @@ class _AppInputFieldState extends State<AppInputField> {
           keyboardType: widget.keyboardType,
           onChanged: widget.onChanged,
           validator: widget.validator,
+          inputFormatters: widget.inputFormatters,
           maxLines: widget.maxLines,
           readOnly: widget.readOnly,
           onTap: widget.onTap,

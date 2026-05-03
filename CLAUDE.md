@@ -148,11 +148,10 @@ lib/
 
 1. **Sem testes** — nenhum arquivo em `/test/`.
 2. **Sem `Semantics`** — acessibilidade não implementada (RNF002).
-3. **README** com marcadores de conflito de merge não resolvidos.
-4. **`AuthInputField`** duplica parcialmente `AppInputField` — unificar quando possível.
-5. **`BuildContext` async gaps** em `profile_page.dart:211` e `:218` — avisos do linter pré-existentes.
-6. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, isso é aceitável no escopo do TCC.
-7. **Seletor de mês em `transactions_page.dart`** hardcoded com lista estática — não reflete meses reais das transações.
+3. **`AuthInputField`** duplica parcialmente `AppInputField` — unificar quando possível.
+4. **`BuildContext` async gaps** em `profile_page.dart:211` e `:218` — avisos do linter pré-existentes.
+5. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, isso é aceitável no escopo do TCC.
+6. **Seletor de mês em `transactions_page.dart`** hardcoded com lista estática — não reflete meses reais das transações.
 
 ---
 

@@ -25,9 +25,6 @@
 # Flutter metadata
 .metadata
 
-# Firebase — não commitar (reconstruir a partir do console do Firebase)
-android/app/google-services.json
-ios/Runner/GoogleService-Info.plist
 
 # Ferramentas de IA / editores pessoais
 .cursorrules
