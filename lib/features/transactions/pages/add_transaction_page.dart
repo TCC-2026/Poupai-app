@@ -38,6 +38,14 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _dateController = TextEditingController(
+      text: '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+    );
+  }
+
+  @override
   void dispose() {
     _valueController.dispose();
     _titleController.dispose();

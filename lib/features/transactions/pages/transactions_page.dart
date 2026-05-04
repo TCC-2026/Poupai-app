@@ -28,6 +28,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     'Todos',
     'Receitas',
     'Despesas',
+    ...AppCategories.incomeCategories.keys,
     ...AppCategories.expenseCategories.keys,
   ];
 
@@ -93,10 +94,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
         _activeFilters.clear();
       } else if (filter == 'Receitas' || filter == 'Despesas') {
         final already = _activeFilters.contains(filter);
-        _activeFilters.remove('Receitas');
-        _activeFilters.remove('Despesas');
+        _activeFilters.clear();
         if (!already) _activeFilters.add(filter);
       } else {
+        _activeFilters.remove('Receitas');
+        _activeFilters.remove('Despesas');
         if (_activeFilters.contains(filter)) {
           _activeFilters.remove(filter);
         } else {
