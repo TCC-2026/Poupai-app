@@ -38,7 +38,11 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       if (userCredential.user != null && mounted) {
-        Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.dashboard,
+          (route) => false,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -58,7 +62,11 @@ class _LoginPageState extends State<LoginPage> {
       final userCredential = await _authRepository.signInWithGoogle();
       
       if (userCredential.user != null && mounted) {
-        Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.dashboard,
+          (route) => false,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -77,7 +85,11 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final userCredential = await _authRepository.signInWithApple();
       if (userCredential.user != null && mounted) {
-        Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.dashboard,
+          (route) => false,
+        );
       }
     } catch (e) {
       if (mounted) {

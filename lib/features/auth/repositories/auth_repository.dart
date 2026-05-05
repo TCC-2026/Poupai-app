@@ -1,13 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart';
 import '../../../core/interfaces/i_auth_repository.dart';
 
 class AuthRepository implements IAuthRepository {
   final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
   
-  // Use GoogleSignIn.instance em vez de o construtor
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
 
   @override
@@ -19,33 +18,32 @@ class AuthRepository implements IAuthRepository {
   @override
   Future<UserCredential> signInWithGoogle() async {
     try {
-      // Inicia o fluxo de autenticação (método padrão e seguro)
-      final GoogleSignInAccount? googleUser = await _googleSignIn.authenticate();
+      // Inicia o fluxo de autenticação interativo
+      final googleUser = await _googleSignIn.authenticate();
       
-      if (googleUser == null) {
-        throw FirebaseAuthException(
-          code: 'ERROR_ABORTED_BY_USER',
-          message: 'Login cancelado pelo usuário.',
-        );
+      // Obtém os detalhes de autenticação
+      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+
+      final idToken = googleAuth.idToken;
+      if (idToken == null) {
+        throw 'Não foi possível obter o token do Google. Tente novamente.';
       }
 
-      // Obtém os detalhes de autenticação (Identity)
-      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
-      
-      // Obtém a autorização para obter o accessToken (v7.0.0+)
-      final authorization = await googleUser.authorizationClient.authorizeScopes(['email', 'profile', 'openid']);
-
       // Cria a credencial para o Firebase
-      final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: authorization.accessToken,
-        idToken: googleAuth.idToken,
-      );
+      final AuthCredential credential = GoogleAuthProvider.credential(idToken: idToken);
 
       return await _firebaseAuth.signInWithCredential(credential);
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
     } catch (e) {
-      throw 'Ocorreu um erro ao tentar fazer login com o Google.';
+      debugPrint('Erro no Google Sign-In: $e');
+      if (e.toString().contains('network_error')) {
+        throw 'Falha na conexão de rede ao tentar logar com o Google.';
+      }
+      if (e.toString().contains('Login cancelado')) {
+        rethrow;
+      }
+      throw 'Ocorreu um erro ao tentar fazer login com o Google. Verifique sua conexão e se o Google Play Services está atualizado.';
     }
   }
 

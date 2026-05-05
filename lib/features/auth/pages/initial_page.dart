@@ -17,68 +17,75 @@ class InitialPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: bgColor,
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const SizedBox(height: 40),
-                    Center(
-                      child: Image.asset(
-                        'assets/images/logo.png',
-                        height: 125,
-                        width: 125,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) =>
-                            const Icon(Icons.favorite, color: accentGreen, size: 60),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "Poupaí",
-                      style: GoogleFonts.poppins(
-                        color: Colors.white,
-                        fontSize: 36,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -1,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          "Seu dinheiro, sob controle. Simples assim.",
-                          style: GoogleFonts.poppins(
-                            color: textSecondary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SizedBox(height: 40),
+                      Center(
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          height: 125,
+                          width: 125,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(Icons.favorite, color: accentGreen, size: 60),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 40),
-                    _buildFeatureItem(Icons.trending_up, "Controle seus gastos"),
-                    const SizedBox(height: 16),
-                    _buildFeatureItem(Icons.security_outlined, "Dados 100% seguros"),
-                    const SizedBox(height: 16),
-                    _buildFeatureItem(Icons.auto_awesome, "IA financeira integrada"),
-                    const SizedBox(height: 56),
-                    _buildPrimaryButton(context),
-                    const SizedBox(height: 16),
-                    _buildSecondaryButton(context),
-                    const SizedBox(height: 24),
-                    _buildFooter(),
-                    const SizedBox(height: 24),
-                  ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        "Poupaí",
+                        style: GoogleFonts.poppins(
+                          color: Colors.white,
+                          fontSize: 36,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -1,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              "Seu dinheiro, sob controle. Simples assim.",
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                color: textSecondary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 40),
+                      _buildFeatureItem(Icons.trending_up, "Controle seus gastos"),
+                      const SizedBox(height: 16),
+                      _buildFeatureItem(Icons.security_outlined, "Dados 100% seguros"),
+                      const SizedBox(height: 16),
+                      _buildFeatureItem(Icons.auto_awesome, "IA financeira integrada"),
+                      const SizedBox(height: 56),
+                      _buildPrimaryButton(context),
+                      const SizedBox(height: 16),
+                      _buildSecondaryButton(context),
+                      const SizedBox(height: 24),
+                      _buildFooter(),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

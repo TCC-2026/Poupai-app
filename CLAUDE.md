@@ -35,7 +35,7 @@ lib/
 │   ├── auth/
 │   │   ├── pages/
 │   │   │   ├── login_page.dart
-│   │   │   ├── signup_page.dart        # Onboarding multi-etapa (5 steps)
+│   │   │   ├── signup_page.dart        # Onboarding multi-etapa: 7 passos (email) ou 3 passos (Google: telefone → saldo → sucesso)
 │   │   │   └── initial_page.dart       # Landing page
 │   │   ├── controllers/signup_controller.dart
 │   │   ├── repositories/auth_repository.dart
@@ -69,11 +69,18 @@ lib/
 - **Interfaces:** `IAuthRepository` e `ITransactionRepository` em `core/interfaces/`. Repositories concretos implementam essas interfaces.
 - **Banco de dados:** Cloud Firestore. Estrutura: `/users/{uid}/receitas` e `/users/{uid}/despesas` (subcoleções separadas por tipo).
 - **Autenticação:** Firebase Auth — email/senha, Google Sign-In, Apple Sign-In.
+- **Configuração Android:** Plugin Gradle `google-services` ativo; `android/app/google-services.json` está commitado no repositório (privado). Não remover — necessário para Google Sign-In e Firebase.
 - **Roteamento:** Centralizado em `core/navigation/app_routes.dart`. Usar sempre `AppRoutes.<constante>` nas navegações nomeadas. Para telas fora do mapa de rotas (ex: `AddTransactionPage`), ainda se usa `MaterialPageRoute` diretamente.
 - **themeController:** Singleton em `core/services/theme_controller.dart`. Nunca importar de `main.dart`.
 - **Auth state no startup:** `main.dart` verifica `FirebaseAuth.instance.currentUser` após `Firebase.initializeApp()` e passa `initialRoute` para `MainApp`. Usuários já logados vão direto ao dashboard.
 - **Fluxo de logout:** Navega para `AppRoutes.initial` (landing page), não para login. Limpa toda a pilha de navegação.
-- **Fluxo de cadastro:** Após criar conta com sucesso, navega para `AppRoutes.dashboard` limpando a pilha.
+- **Fluxo de cadastro (email):** 7 passos — nome → email → telefone → senha → confirmar senha → saldo inicial → sucesso. Após sucesso, navega para `AppRoutes.dashboard` limpando a pilha.
+- **Fluxo de cadastro (Google):** `SignupController.signUpWithGoogle()` autentica via Firebase, verifica `additionalUserInfo.isNewUser`. Se já tem conta, redireciona ao dashboard via flag `shouldNavigateToDashboard`. Se novo, pula para 3 passos: telefone → saldo inicial → sucesso.
+- **Indicador de progresso no onboarding:** `SignupController` expõe `displayStep` e `displayTotalSteps` — adapta automaticamente o contador e os dots para 7 (email) ou 3 (Google).
+- **Saldo inicial:** Capturado no último passo do onboarding. Salvo em `users/{uid}.initialBalance` e como transação de receita `"Saldo Inicial"` em `/receitas`. Duplicatas evitadas por busca prévia (fluxo Google).
+- **Telefone no cadastro:** Obrigatório para todos os usuários (mínimo 10 dígitos numéricos). Necessário para integração futura com WhatsApp (RF016/RF022). Unicidade verificada por query Firestore antes de qualquer gravação.
+- **Guard de double-submit:** Toda operação de escrita assíncrona deve usar um flag `_isSaving` local para desabilitar o botão enquanto o Firestore processa. Padrão já aplicado em `add_transaction_page.dart` e `signup_controller.dart`.
+- **Dashboard — botão voltar do sistema:** Abre `AlertDialog` "Sair do app?"; confirmar chama `SystemNavigator.pop()`.
 
 ---
 
@@ -123,23 +130,23 @@ lib/
 | RF017/RF018 | Notificações de vencimento e gastos | **Pendente** |
 | RF019 | Indicadores financeiros (Selic, IPCA) | **Pendente** |
 | RF020 | Síntese de dados no perfil | **Pendente** |
-| RF022 | Vinculação de WhatsApp | Parcial (campo no signup, sem validação) |
+| RF022 | Vinculação de WhatsApp | Parcial (telefone obrigatório no signup; sem validação de formato real nem integração Twilio) |
 
 ## Regras de Negócio — Status
 
 | RN | Descrição | Status |
 |---|---|---|
 | RN001 | Autenticação obrigatória | Implementado |
-| RN002 | E-mail e telefone únicos | Parcial (email pelo Firebase, telefone não validado) |
+| RN002 | E-mail e telefone únicos | Parcial (email pelo Firebase Auth; telefone por query Firestore antes de salvar — sem índice dedicado) |
 | RN003 | Senha mínima 8 chars + letras e números | Implementado |
 | RN004 | Valor, categoria e data obrigatórios | Parcial |
-| RN005 | Proibir valores negativos/zerados | **Pendente** |
+| RN005 | Proibir valores negativos/zerados | Implementado (validação em `add_transaction_page.dart`) |
 | RN006 | Exclusão definitiva de conta | **Pendente** |
 | RN007 | Notificação 1 dia antes e no dia do vencimento | **Pendente** |
 | RN008 | Apenas 1 resumo diário por dia | **Pendente** |
 | RN009 | Saldo = Receitas − Despesas | Parcial (exibido, mas sem recálculo em tempo real) |
 | RN010 | Limite = (valor gasto × 100) / valor limite | **Pendente** |
-| RN011 | Saldo inicial inserido no cadastro | **Pendente** |
+| RN011 | Saldo inicial inserido no cadastro | Implementado |
 
 ---
 
@@ -147,11 +154,11 @@ lib/
 
 1. **Sem testes** — nenhum arquivo em `/test/`.
 2. **Sem `Semantics`** — acessibilidade não implementada (RNF002).
-3. **README** com marcadores de conflito de merge não resolvidos.
-4. **`AuthInputField`** duplica parcialmente `AppInputField` — unificar quando possível.
-5. **`BuildContext` async gaps** em `profile_page.dart:211` e `:218` — avisos do linter pré-existentes.
-6. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, isso é aceitável no escopo do TCC.
-7. **Seletor de mês em `transactions_page.dart`** hardcoded com lista estática — não reflete meses reais das transações.
+3. **`AuthInputField`** duplica parcialmente `AppInputField` — unificar quando possível.
+4. **`BuildContext` async gaps** em `profile_page.dart:211` e `:218` — avisos do linter pré-existentes.
+5. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, isso é aceitável no escopo do TCC.
+6. **Seletor de mês em `transactions_page.dart`** hardcoded com lista estática — não reflete meses reais das transações.
+7. **Unicidade de telefone via collection scan** — a query `where('phone', isEqualTo: phone)` percorre todos os documentos de `users`. Para escala, criar subcoleção `/phones/{numero}` com `{uid}` como valor (lookup O(1)). Aceitável no escopo do TCC.
 
 ---
 
