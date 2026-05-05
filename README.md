@@ -38,10 +38,3 @@ O projeto segue uma arquitetura baseada em funcionalidades (`features`) e um nú
    ```bash
    flutter run
    ```
-
-## 📄 Licença
-
-Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
-
----
-Desenvolvido por Eric e equipe Poupaí.
