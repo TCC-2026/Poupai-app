@@ -17,16 +17,27 @@ class AuthService {
     double initialBalance = 0.0,
     String? phone,
   }) async {
+    // Verifica unicidade do telefone antes de criar qualquer registro
+    if (phone != null && phone.isNotEmpty) {
+      final existing = await _firestore
+          .collection('users')
+          .where('phone', isEqualTo: phone)
+          .limit(1)
+          .get();
+      if (existing.docs.isNotEmpty) {
+        throw 'Este número de telefone já está cadastrado em outra conta.';
+      }
+    }
+
+    UserCredential? userCredential;
     try {
-      UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
+      userCredential = await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
-      
-      // Atualiza o nome de exibição do usuário no Auth
+
       await userCredential.user?.updateDisplayName(name);
-      
-      // Salva os dados do usuário no Cloud Firestore
+
       await _firestore.collection('users').doc(userCredential.user!.uid).set({
         'name': name,
         'email': email,
@@ -35,7 +46,6 @@ class AuthService {
         'createdAt': FieldValue.serverTimestamp(),
       });
 
-      // Se houver um saldo inicial, cria uma transação de receita correspondente
       if (initialBalance > 0) {
         await _firestore
             .collection('users')
@@ -51,21 +61,23 @@ class AuthService {
       }
 
       await userCredential.user?.reload();
-      
       return userCredential;
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
     } catch (e) {
-      // Se o usuário foi criado no Auth, mas o processo falhou depois (ex: Firestore),
-      // removemos o usuário para permitir que ele tente novamente sem erro de "e-mail em uso".
+      // Limpa Auth e o documento Firestore para permitir nova tentativa sem conflito
       if (_auth.currentUser != null) {
+        final uid = _auth.currentUser!.uid;
+        try {
+          await _firestore.collection('users').doc(uid).delete();
+        } catch (_) {}
         try {
           await _auth.currentUser!.delete();
         } catch (deleteError) {
           debugPrint('Erro ao limpar usuário após falha: $deleteError');
         }
       }
-      throw e.toString();
+      rethrow;
     }
   }
 
@@ -78,11 +90,14 @@ class AuthService {
 
       // 2. Obtém os detalhes de autenticação
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
-      
+
+      final idToken = googleAuth.idToken;
+      if (idToken == null) {
+        throw 'Não foi possível obter o token do Google. Tente novamente.';
+      }
+
       // 3. Cria a credencial para o Firebase
-      final AuthCredential credential = GoogleAuthProvider.credential(
-        idToken: googleAuth.idToken,
-      );
+      final AuthCredential credential = GoogleAuthProvider.credential(idToken: idToken);
 
       // 4. Faz o login no Firebase
       return await _auth.signInWithCredential(credential);
@@ -137,6 +152,19 @@ class AuthService {
     if (user == null) throw 'Usuário não autenticado';
 
     try {
+      // Verifica unicidade do telefone (exclui o próprio usuário da busca)
+      if (phone.isNotEmpty) {
+        final existing = await _firestore
+            .collection('users')
+            .where('phone', isEqualTo: phone)
+            .limit(1)
+            .get();
+        final alreadyOwned = existing.docs.any((doc) => doc.id == user.uid);
+        if (existing.docs.isNotEmpty && !alreadyOwned) {
+          throw 'Este número de telefone já está cadastrado em outra conta.';
+        }
+      }
+
       // Atualiza o nome de exibição se necessário
       await user.updateDisplayName(name);
 

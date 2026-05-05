@@ -23,6 +23,14 @@ class _SignupPageState extends State<SignupPage> {
     _controller.addListener(() {
       if (mounted) {
         setState(() {});
+        if (_controller.shouldNavigateToDashboard) {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            AppRoutes.dashboard,
+            (route) => false,
+          );
+          return;
+        }
         if (_controller.errorMessage != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(_controller.errorMessage!)),
@@ -113,24 +121,24 @@ class _SignupPageState extends State<SignupPage> {
           child: Column(
             children: [
               Text(
-                '${_controller.currentStep} de 7',
+                '${_controller.displayStep} de ${_controller.displayTotalSteps}',
                 style: TextStyle(
-                  color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight, 
-                  fontSize: 14, 
+                  color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                  fontSize: 14,
                   fontWeight: FontWeight.bold
                 ),
               ),
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(7, (index) {
+                children: List.generate(_controller.displayTotalSteps, (index) {
                   return Container(
                     margin: const EdgeInsets.symmetric(horizontal: 2),
                     height: 4,
-                    width: 20, // Adjusted width for 7 segments
+                    width: _controller.isSocialLogin ? 40 : 20,
                     decoration: BoxDecoration(
-                      color: index < _controller.currentStep 
-                        ? AppColors.primary 
+                      color: index < _controller.displayStep
+                        ? AppColors.primary
                         : (isDark ? AppColors.cardDark : AppColors.surfaceLight),
                       borderRadius: BorderRadius.circular(2),
                     ),
@@ -202,10 +210,18 @@ class _SignupPageState extends State<SignupPage> {
           const SizedBox(height: 24),
           OutlinedButton.icon(
             onPressed: _controller.isLoading ? null : _controller.signUpWithGoogle,
-            icon: Image.network(
-              'https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg',
+            icon: Container(
+              width: 24,
               height: 24,
-              errorBuilder: (_, __, ___) => const Icon(Icons.g_mobiledata, size: 24),
+              alignment: Alignment.center,
+              child: const Text(
+                'G',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF4285F4),
+                ),
+              ),
             ),
             label: const Text('Cadastrar com Google'),
             style: OutlinedButton.styleFrom(

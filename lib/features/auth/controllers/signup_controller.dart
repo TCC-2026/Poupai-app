@@ -19,7 +19,8 @@ class SignupController extends ChangeNotifier {
 
   // State flags
   bool isLoading = false;
-  bool isSocialLogin = false; // Flag to track if user came from Google
+  bool isSocialLogin = false;
+  bool shouldNavigateToDashboard = false;
   String? errorMessage;
   
   // Password validation state
@@ -30,6 +31,18 @@ class SignupController extends ChangeNotifier {
   
   bool get isPasswordValid => hasMinLength && hasUppercase && hasNumber && hasSymbol;
   bool get passwordsMatch => passwordController.text == confirmPasswordController.text;
+
+  // Progresso visual adaptado: usuários Google têm apenas 3 passos reais (telefone, saldo, sucesso)
+  int get displayTotalSteps => isSocialLogin ? 3 : totalSteps;
+  int get displayStep {
+    if (!isSocialLogin) return currentStep;
+    switch (currentStep) {
+      case 3: return 1;
+      case 6: return 2;
+      case 7: return 3;
+      default: return currentStep;
+    }
+  }
 
   // Checks if the current step can advance
   bool get canAdvance {
@@ -93,12 +106,18 @@ class SignupController extends ChangeNotifier {
     try {
       final userCredential = await _authService.signInWithGoogle();
       final user = userCredential.user;
-      
+
       if (user != null) {
+        final isNewUser = userCredential.additionalUserInfo?.isNewUser ?? true;
+        if (!isNewUser) {
+          shouldNavigateToDashboard = true;
+          return;
+        }
+
         nameController.text = user.displayName ?? '';
         emailController.text = user.email ?? '';
         isSocialLogin = true;
-        
+
         // Jump to Phone step (Step 3, which is index 2 in PageView)
         currentStep = 3;
         pageController.animateToPage(2, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);

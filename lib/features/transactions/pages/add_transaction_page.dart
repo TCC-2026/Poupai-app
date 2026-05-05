@@ -25,18 +25,21 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   final _descriptionController = TextEditingController();
   DateTime _selectedDate = DateTime.now();
   String _selectedCategory = AppCategories.expenseCategories.keys.first;
+  bool _isSaving = false;
 
   Future<void> _save() async {
+    if (_isSaving) return;
     if (_formKey.currentState!.validate()) {
+      setState(() => _isSaving = true);
       try {
         // Limpa a formatação (pontos e vírgula) para converter em double
         // "1.250,50" -> "1250.50"
         String cleanValue = _valueController.text
             .replaceAll('.', '')
             .replaceAll(',', '.');
-        
+
         final value = double.tryParse(cleanValue) ?? 0.0;
-        
+
         if (value <= 0) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -65,6 +68,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
             SnackBar(content: Text('Erro ao salvar: $e')),
           );
         }
+      } finally {
+        if (mounted) setState(() => _isSaving = false);
       }
     }
   }
@@ -268,9 +273,9 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
               /// BOTAO SALVAR
               AppButton(
-                label: 'Salvar Transação',
+                label: _isSaving ? 'Salvando...' : 'Salvar Transação',
                 icon: Icons.check,
-                onPressed: _save,
+                onPressed: _isSaving ? null : _save,
                 backgroundColor: themeColor,
                 textColor: Colors.black,
               ),

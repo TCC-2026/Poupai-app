@@ -23,11 +23,14 @@ class AuthRepository implements IAuthRepository {
       
       // Obtém os detalhes de autenticação
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
-      
+
+      final idToken = googleAuth.idToken;
+      if (idToken == null) {
+        throw 'Não foi possível obter o token do Google. Tente novamente.';
+      }
+
       // Cria a credencial para o Firebase
-      final AuthCredential credential = GoogleAuthProvider.credential(
-        idToken: googleAuth.idToken,
-      );
+      final AuthCredential credential = GoogleAuthProvider.credential(idToken: idToken);
 
       return await _firebaseAuth.signInWithCredential(credential);
     } on FirebaseAuthException catch (e) {
