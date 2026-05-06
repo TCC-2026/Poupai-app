@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "241209826107-s749sshp9od0ptnt489nssh2v0uljguu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.poupai",
+            "certificate_hash": "142d1967cd82080547fe5bcf4fb1129f41bb4c71"
+          }
+        },
+        {
           "client_id": "241209826107-l46jbss9n3kdv2s742hs6sq3a4bto8bp.apps.googleusercontent.com",
           "client_type": 3
         }
