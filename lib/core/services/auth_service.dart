@@ -50,8 +50,9 @@ class AuthService {
         await _firestore
             .collection('users')
             .doc(userCredential.user!.uid)
-            .collection('receitas')
+            .collection('transacoes')
             .add({
+          'titulo': 'Saldo Inicial',
           'value': initialBalance,
           'date': DateTime.now().toIso8601String(),
           'category': 'Outros',
@@ -183,16 +184,17 @@ class AuthService {
         final snapshot = await _firestore
             .collection('users')
             .doc(user.uid)
-            .collection('receitas')
-            .where('description', isEqualTo: 'Saldo Inicial')
+            .collection('transacoes')
+            .where('titulo', isEqualTo: 'Saldo Inicial')
             .get();
 
         if (snapshot.docs.isEmpty) {
           await _firestore
               .collection('users')
               .doc(user.uid)
-              .collection('receitas')
+              .collection('transacoes')
               .add({
+            'titulo': 'Saldo Inicial',
             'value': initialBalance,
             'date': DateTime.now().toIso8601String(),
             'category': 'Outros',

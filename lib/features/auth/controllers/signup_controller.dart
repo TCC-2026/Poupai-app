@@ -17,6 +17,15 @@ class SignupController extends ChangeNotifier {
   final TextEditingController confirmPasswordController = TextEditingController();
   final TextEditingController balanceController = TextEditingController(text: '0,00');
 
+  // Country dial code
+  String selectedDialCode = '+55';
+  String selectedCountryFlag = '🇧🇷';
+
+  String get fullPhone {
+    final digits = phoneController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    return '$selectedDialCode$digits';
+  }
+
   // State flags
   bool isLoading = false;
   bool isSocialLogin = false;
@@ -52,9 +61,8 @@ class SignupController extends ChangeNotifier {
       return email.isNotEmpty && RegExp(r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+").hasMatch(email);
     }
     if (currentStep == 3) {
-      final phone = phoneController.text.trim();
-      // Validação básica: deve ter pelo menos 10 dígitos (considerando DDD + número)
-      return phone.isNotEmpty && phone.replaceAll(RegExp(r'[^0-9]'), '').length >= 10;
+      final digits = phoneController.text.replaceAll(RegExp(r'[^0-9]'), '');
+      return digits.length >= 8;
     }
     if (currentStep == 4) return isPasswordValid || isSocialLogin;
     if (currentStep == 5) return (passwordsMatch && confirmPasswordController.text.isNotEmpty) || isSocialLogin;
@@ -143,7 +151,7 @@ class SignupController extends ChangeNotifier {
         // For Google users, we only need to update the Firestore document since the Auth user already exists
         await _authService.finalizeSocialSignup(
           name: nameController.text.trim(),
-          phone: phoneController.text.trim(),
+          phone: fullPhone,
           initialBalance: initialBalance,
         );
       } else {
@@ -151,7 +159,7 @@ class SignupController extends ChangeNotifier {
           email: emailController.text.trim(),
           password: passwordController.text,
           name: nameController.text.trim(),
-          phone: phoneController.text.trim().isNotEmpty ? phoneController.text.trim() : null,
+          phone: phoneController.text.trim().isNotEmpty ? fullPhone : null,
           initialBalance: initialBalance,
         );
       }

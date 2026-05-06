@@ -29,10 +29,16 @@ class TransactionTile extends StatelessWidget {
         color: theme.colorScheme.surface,
         child: Row(
           children: [
-            Icon(isIncome ? Icons.trending_up : Icons.trending_down, color: color),
+            Icon(
+              AppCategories.allCategories[transaction.category] ?? Icons.category,
+              color: color,
+            ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(transaction.category, style: TextStyle(color: theme.colorScheme.onSurface)),
+              child: Text(
+                transaction.titulo.isNotEmpty ? transaction.titulo : transaction.category,
+                style: TextStyle(color: theme.colorScheme.onSurface),
+              ),
             ),
             Text(
               "${isIncome ? '+' : '-'} ${CurrencyFormatter.format(transaction.value)}",
@@ -57,9 +63,9 @@ class TransactionTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
-              AppCategories.allCategories[transaction.category] ?? Icons.category, 
-              color: isDark ? Colors.orangeAccent : Colors.deepOrange, 
-              size: 24
+              AppCategories.allCategories[transaction.category] ?? Icons.category,
+              color: isDark ? Colors.orangeAccent : Colors.deepOrange,
+              size: 24,
             ),
           ),
           const SizedBox(width: 15),
@@ -68,11 +74,11 @@ class TransactionTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  transaction.description.isNotEmpty ? transaction.description : transaction.category,
+                  transaction.titulo.isNotEmpty ? transaction.titulo : transaction.category,
                   style: TextStyle(
-                    color: theme.colorScheme.onSurface, 
-                    fontWeight: FontWeight.bold, 
-                    fontSize: 16
+                    color: theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -85,8 +91,8 @@ class TransactionTile extends StatelessWidget {
                   child: Text(
                     transaction.category,
                     style: TextStyle(
-                      color: isDark ? Colors.white38 : Colors.black38, 
-                      fontSize: 10
+                      color: isDark ? Colors.white38 : Colors.black38,
+                      fontSize: 10,
                     ),
                   ),
                 ),

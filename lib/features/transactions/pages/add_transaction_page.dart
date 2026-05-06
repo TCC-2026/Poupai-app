@@ -22,55 +22,61 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
   TransactionType _type = TransactionType.expense;
   final _valueController = TextEditingController(text: '0,00');
+  final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
+  late TextEditingController _dateController;
   DateTime _selectedDate = DateTime.now();
   String _selectedCategory = AppCategories.expenseCategories.keys.first;
   bool _isSaving = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _dateController = TextEditingController(
+      text: '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+    );
+  }
+
+  @override
+  void dispose() {
+    _valueController.dispose();
+    _titleController.dispose();
+    _descriptionController.dispose();
+    _dateController.dispose();
+    super.dispose();
+  }
+
   Future<void> _save() async {
     if (_isSaving) return;
-    if (_formKey.currentState!.validate()) {
-      setState(() => _isSaving = true);
-      try {
-        // Limpa a formatação (pontos e vírgula) para converter em double
-        // "1.250,50" -> "1250.50"
-        String cleanValue = _valueController.text
-            .replaceAll('.', '')
-            .replaceAll(',', '.');
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSaving = true);
+    try {
+      final cleanValue = _valueController.text
+          .replaceAll('.', '')
+          .replaceAll(',', '.');
+      final value = double.tryParse(cleanValue) ?? 0.0;
+      if (value <= 0) return;
 
-        final value = double.tryParse(cleanValue) ?? 0.0;
+      final transaction = TransactionModel(
+        id: '',
+        titulo: _titleController.text.trim(),
+        value: value,
+        date: _selectedDate,
+        category: _selectedCategory,
+        description: _descriptionController.text,
+        type: _type,
+      );
 
-        if (value <= 0) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('O valor deve ser maior que zero')),
-            );
-          }
-          return;
-        }
-
-        final transaction = TransactionModel(
-          id: '',
-          value: value,
-          date: _selectedDate,
-          category: _selectedCategory,
-          description: _descriptionController.text,
-          type: _type,
+      await _repository.addTransaction(transaction);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro ao salvar: $e')),
         );
-
-        await _repository.addTransaction(transaction);
-        if (mounted) {
-          Navigator.pop(context);
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Erro ao salvar: $e')),
-          );
-        }
-      } finally {
-        if (mounted) setState(() => _isSaving = false);
       }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -78,20 +84,24 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final categories = _type == TransactionType.income ? AppCategories.incomeCategories : AppCategories.expenseCategories;
-    final themeColor = _type == TransactionType.income ? AppColors.positive : AppColors.negative;
+    final categories = _type == TransactionType.income
+        ? AppCategories.incomeCategories
+        : AppCategories.expenseCategories;
+    final themeColor =
+        _type == TransactionType.income ? AppColors.positive : AppColors.negative;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
-        leading: const Center(
-          child: AppBackButton(),
-        ),
+        leading: const Center(child: AppBackButton()),
         title: Text(
           'Nova Transação',
-          style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.bold,
+              fontSize: 18),
         ),
         centerTitle: true,
       ),
@@ -101,7 +111,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
           key: _formKey,
           child: Column(
             children: [
-              /// TOGGLE
+              /// TOGGLE TIPO
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
@@ -119,7 +129,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                         activeColor: AppColors.negative,
                         onTap: () => setState(() {
                           _type = TransactionType.expense;
-                          _selectedCategory = AppCategories.expenseCategories.keys.first;
+                          _selectedCategory =
+                              AppCategories.expenseCategories.keys.first;
                         }),
                       ),
                     ),
@@ -132,7 +143,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                         activeColor: AppColors.positive,
                         onTap: () => setState(() {
                           _type = TransactionType.income;
-                          _selectedCategory = AppCategories.incomeCategories.keys.first;
+                          _selectedCategory =
+                              AppCategories.incomeCategories.keys.first;
                         }),
                       ),
                     ),
@@ -144,12 +156,14 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
               /// VALOR
               Text(
-                'VALOR', 
+                'VALOR',
                 style: TextStyle(
-                  color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight, 
-                  letterSpacing: 1.2, 
-                  fontSize: 12
-                )
+                  color: isDark
+                      ? AppColors.textTertiaryDark
+                      : AppColors.textSecondaryLight,
+                  letterSpacing: 1.2,
+                  fontSize: 12,
+                ),
               ),
               const SizedBox(height: 20),
               Row(
@@ -181,7 +195,16 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                       ),
                       decoration: const InputDecoration(
                         border: InputBorder.none,
+                        errorStyle: TextStyle(fontSize: 12),
                       ),
+                      validator: (val) {
+                        final parsed = double.tryParse(
+                            (val ?? '').replaceAll('.', '').replaceAll(',', '.'));
+                        if (parsed == null || parsed <= 0) {
+                          return 'Informe um valor maior que zero';
+                        }
+                        return null;
+                      },
                     ),
                   ),
                 ],
@@ -191,11 +214,27 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
               Divider(color: isDark ? Colors.white10 : Colors.black12),
               const SizedBox(height: 20),
 
+              /// TÍTULO
+              AppInputField(
+                controller: _titleController,
+                hintText: 'Ex: Aluguel, Mercado, Salário...',
+                label: 'TÍTULO',
+                prefixIcon: Icons.title,
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return 'O título é obrigatório';
+                  }
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 20),
+
               /// DATA
               AppInputField(
-                controller: TextEditingController(text: "${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}"),
-                hintText: "",
-                label: "DATA",
+                controller: _dateController,
+                hintText: '',
+                label: 'DATA',
                 readOnly: true,
                 prefixIcon: Icons.calendar_today_outlined,
                 onTap: () async {
@@ -205,7 +244,13 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                     firstDate: DateTime(2000),
                     lastDate: DateTime(2100),
                   );
-                  if (picked != null) setState(() => _selectedDate = picked);
+                  if (picked != null) {
+                    setState(() {
+                      _selectedDate = picked;
+                      _dateController.text =
+                          '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}';
+                    });
+                  }
                 },
               ),
 
@@ -236,18 +281,26 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                         color: isDark ? AppColors.cardInput : AppColors.cardLight,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isSelected ? themeColor : (isDark ? Colors.white12 : Colors.black12),
+                          color: isSelected
+                              ? themeColor
+                              : (isDark ? Colors.white12 : Colors.black12),
                         ),
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(icon, color: isSelected ? themeColor : (isDark ? Colors.white54 : Colors.black54), size: 28),
+                          Icon(icon,
+                              color: isSelected
+                                  ? themeColor
+                                  : (isDark ? Colors.white54 : Colors.black54),
+                              size: 28),
                           const SizedBox(height: 8),
                           Text(
                             categoryName,
                             style: TextStyle(
-                              color: isSelected ? themeColor : (isDark ? Colors.white54 : Colors.black54),
+                              color: isSelected
+                                  ? themeColor
+                                  : (isDark ? Colors.white54 : Colors.black54),
                               fontSize: 10,
                             ),
                           ),
@@ -263,15 +316,15 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
               /// DESCRIÇÃO
               AppInputField(
                 controller: _descriptionController,
-                hintText: "Adicione uma nota sobre esta transação...",
-                label: "DESCRIÇÃO (OPCIONAL)",
+                hintText: 'Adicione uma nota sobre esta transação...',
+                label: 'DESCRIÇÃO (OPCIONAL)',
                 prefixIcon: Icons.notes,
                 maxLines: 3,
               ),
 
               const SizedBox(height: 40),
 
-              /// BOTAO SALVAR
+              /// SALVAR
               AppButton(
                 label: _isSaving ? 'Salvando...' : 'Salvar Transação',
                 icon: Icons.check,
@@ -279,13 +332,15 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                 backgroundColor: themeColor,
                 textColor: Colors.black,
               ),
-              
+
               const SizedBox(height: 20),
               Text(
-                'Preencha o valor e a categoria para continuar',
+                'Preencha o título, valor e categoria para continuar',
                 style: TextStyle(
-                  color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight, 
-                  fontSize: 12
+                  color: isDark
+                      ? AppColors.textTertiaryDark
+                      : AppColors.textSecondaryLight,
+                  fontSize: 12,
                 ),
               ),
               const SizedBox(height: 30),
@@ -304,9 +359,11 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       child: Text(
         label,
         style: TextStyle(
-          color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight, 
-          letterSpacing: 1.2, 
-          fontSize: 12
+          color: isDark
+              ? AppColors.textTertiaryDark
+              : AppColors.textSecondaryLight,
+          letterSpacing: 1.2,
+          fontSize: 12,
         ),
       ),
     );
@@ -333,12 +390,18 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: isSelected ? Colors.black : (isDark ? Colors.white38 : Colors.black38), size: 18),
+            Icon(icon,
+                color: isSelected
+                    ? Colors.black
+                    : (isDark ? Colors.white38 : Colors.black38),
+                size: 18),
             const SizedBox(width: 8),
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? Colors.black : (isDark ? Colors.white38 : Colors.black38),
+                color: isSelected
+                    ? Colors.black
+                    : (isDark ? Colors.white38 : Colors.black38),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -354,16 +417,13 @@ class CurrencyInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
       TextEditingValue oldValue, TextEditingValue newValue) {
-    if (newValue.selection.baseOffset == 0) {
-      return newValue;
-    }
-
+    if (newValue.selection.baseOffset == 0) return newValue;
     double value = double.parse(newValue.text);
-    final formatter = NumberFormat.currency(locale: "pt_BR", symbol: "");
+    final formatter = NumberFormat.currency(locale: 'pt_BR', symbol: '');
     String newText = formatter.format(value / 100);
-
     return newValue.copyWith(
-        text: newText.trim(),
-        selection: TextSelection.collapsed(offset: newText.trim().length));
+      text: newText.trim(),
+      selection: TextSelection.collapsed(offset: newText.trim().length),
+    );
   }
 }

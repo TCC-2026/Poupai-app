@@ -7,6 +7,38 @@ import '../../../core/widgets/app_input_field.dart';
 import '../../../core/navigation/app_routes.dart';
 import '../controllers/signup_controller.dart';
 
+class _CountryOption {
+  final String flag;
+  final String name;
+  final String dialCode;
+  const _CountryOption(this.flag, this.name, this.dialCode);
+}
+
+const _kCountries = [
+  _CountryOption('🇧🇷', 'Brasil', '+55'),
+  _CountryOption('🇵🇹', 'Portugal', '+351'),
+  _CountryOption('🇺🇸', 'Estados Unidos', '+1'),
+  _CountryOption('🇨🇦', 'Canadá', '+1'),
+  _CountryOption('🇦🇷', 'Argentina', '+54'),
+  _CountryOption('🇨🇱', 'Chile', '+56'),
+  _CountryOption('🇨🇴', 'Colômbia', '+57'),
+  _CountryOption('🇲🇽', 'México', '+52'),
+  _CountryOption('🇺🇾', 'Uruguai', '+598'),
+  _CountryOption('🇵🇾', 'Paraguai', '+595'),
+  _CountryOption('🇧🇴', 'Bolívia', '+591'),
+  _CountryOption('🇵🇪', 'Peru', '+51'),
+  _CountryOption('🇪🇨', 'Equador', '+593'),
+  _CountryOption('🇻🇪', 'Venezuela', '+58'),
+  _CountryOption('🇬🇧', 'Reino Unido', '+44'),
+  _CountryOption('🇩🇪', 'Alemanha', '+49'),
+  _CountryOption('🇫🇷', 'França', '+33'),
+  _CountryOption('🇮🇹', 'Itália', '+39'),
+  _CountryOption('🇪🇸', 'Espanha', '+34'),
+  _CountryOption('🇯🇵', 'Japão', '+81'),
+  _CountryOption('🇨🇳', 'China', '+86'),
+  _CountryOption('🇦🇺', 'Austrália', '+61'),
+];
+
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
 
@@ -254,20 +286,207 @@ class _SignupPageState extends State<SignupPage> {
   }
 
   Widget _buildPhoneStep(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    final buttonBg = isDark ? AppColors.cardInput : AppColors.surfaceLight;
+    final borderColor = isDark ? Colors.white12 : Colors.black12;
+
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildStepHeader(context, '📱', 'Seu número de celular', 'Para recuperar sua conta se precisar'),
-          AppInputField(
-            controller: _controller.phoneController,
-            hintText: '(11) 91234-5678',
-            prefixIcon: Icons.phone_outlined,
-            keyboardType: TextInputType.phone,
-            onChanged: _controller.onFieldChanged,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Country code button
+              GestureDetector(
+                onTap: () => _showCountryPicker(context),
+                child: Container(
+                  height: 56,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: buttonBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _controller.selectedCountryFlag,
+                        style: const TextStyle(fontSize: 22),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        _controller.selectedDialCode,
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 18,
+                        color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Phone number input
+              Expanded(
+                child: AppInputField(
+                  controller: _controller.phoneController,
+                  hintText: '(11) 99999-9999',
+                  keyboardType: TextInputType.phone,
+                  onChanged: _controller.onFieldChanged,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9()\- ]')),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
+    );
+  }
+
+  void _showCountryPicker(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final searchController = TextEditingController();
+    List<_CountryOption> filtered = List.of(_kCountries);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.cardDark : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.6,
+              maxChildSize: 0.9,
+              minChildSize: 0.4,
+              builder: (_, scrollController) {
+                return Column(
+                  children: [
+                    const SizedBox(height: 12),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.textTertiaryDark : AppColors.surfaceLight,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        'Selecione o país',
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: TextField(
+                        controller: searchController,
+                        autofocus: true,
+                        style: TextStyle(color: theme.colorScheme.onSurface),
+                        decoration: InputDecoration(
+                          hintText: 'Buscar país...',
+                          hintStyle: TextStyle(
+                            color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search,
+                            color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                          ),
+                          filled: true,
+                          fillColor: isDark ? AppColors.cardInput : AppColors.surfaceLight,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                        ),
+                        onChanged: (q) {
+                          setModalState(() {
+                            final query = q.toLowerCase();
+                            filtered = _kCountries
+                                .where((c) =>
+                                    c.name.toLowerCase().contains(query) ||
+                                    c.dialCode.contains(query))
+                                .toList();
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: ListView.builder(
+                        controller: scrollController,
+                        itemCount: filtered.length,
+                        itemBuilder: (_, i) {
+                          final country = filtered[i];
+                          final isSelected =
+                              country.dialCode == _controller.selectedDialCode &&
+                              country.flag == _controller.selectedCountryFlag;
+                          return ListTile(
+                            leading: Text(
+                              country.flag,
+                              style: const TextStyle(fontSize: 24),
+                            ),
+                            title: Text(
+                              country.name,
+                              style: TextStyle(color: theme.colorScheme.onSurface),
+                            ),
+                            trailing: Text(
+                              country.dialCode,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                              ),
+                            ),
+                            selected: isSelected,
+                            selectedTileColor: AppColors.primary.withValues(alpha: 0.08),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            onTap: () {
+                              setState(() {
+                                _controller.selectedDialCode = country.dialCode;
+                                _controller.selectedCountryFlag = country.flag;
+                              });
+                              Navigator.pop(ctx);
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        );
+      },
     );
   }
 
@@ -490,14 +709,14 @@ class _SignupPageState extends State<SignupPage> {
   }
 
   void _showPhoneConfirmation() {
-    final phone = _controller.phoneController.text;
-    
+    final fullPhone = '${_controller.selectedDialCode} ${_controller.phoneController.text}';
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Seu número está correto?'),
         content: Text(
-          'O número $phone está certo?\n\n'
+          'O número $fullPhone está certo?\n\n'
           'Ele é super importante para que nosso assistente financeiro possa te enviar dicas personalizadas e te ajudar a poupar de verdade!',
         ),
         actions: [

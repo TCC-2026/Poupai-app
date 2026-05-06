@@ -16,123 +16,231 @@ class TransactionsPage extends StatefulWidget {
 
 class _TransactionsPageState extends State<TransactionsPage> {
   final _repository = TransactionRepository();
-  String _activeFilter = 'Todos';
 
-  final List<String> _filters = [
+  bool _isSearching = false;
+  String _searchQuery = '';
+  final _searchController = TextEditingController();
+
+  String? _selectedMonth;
+  Set<String> _activeFilters = {};
+
+  final List<String> _filterOptions = [
     'Todos',
     'Receitas',
     'Despesas',
+    ...AppCategories.incomeCategories.keys,
     ...AppCategories.expenseCategories.keys,
   ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<String> _extractMonths(List<TransactionModel> transactions) {
+    final months = transactions
+        .map((t) =>
+            '${t.date.year}-${t.date.month.toString().padLeft(2, '0')}')
+        .toSet()
+        .toList();
+    months.sort((a, b) => b.compareTo(a));
+    return months;
+  }
+
+  String _monthLabel(String ym) {
+    const names = [
+      'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+      'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'
+    ];
+    final parts = ym.split('-');
+    return '${names[int.parse(parts[1]) - 1]} ${parts[0]}';
+  }
+
+  List<TransactionModel> _applyFilters(
+      List<TransactionModel> all, String effectiveMonth) {
+    var filtered = all
+        .where((t) =>
+            '${t.date.year}-${t.date.month.toString().padLeft(2, '0')}' ==
+            effectiveMonth)
+        .toList();
+
+    if (_searchQuery.isNotEmpty) {
+      filtered = filtered
+          .where((t) => t.titulo.toLowerCase().contains(_searchQuery))
+          .toList();
+    }
+
+    if (_activeFilters.isNotEmpty) {
+      final hasReceitas = _activeFilters.contains('Receitas');
+      final hasDespesas = _activeFilters.contains('Despesas');
+      final categoryFilters = _activeFilters.difference({'Receitas', 'Despesas'});
+      filtered = filtered.where((t) {
+        if (hasReceitas && t.type != TransactionType.income) return false;
+        if (hasDespesas && t.type != TransactionType.expense) return false;
+        if (categoryFilters.isNotEmpty && !categoryFilters.contains(t.category)) {
+          return false;
+        }
+        return true;
+      }).toList();
+    }
+
+    return filtered;
+  }
+
+  void _onFilterTap(String filter) {
+    setState(() {
+      if (filter == 'Todos') {
+        _activeFilters.clear();
+      } else if (filter == 'Receitas' || filter == 'Despesas') {
+        final already = _activeFilters.contains(filter);
+        _activeFilters.clear();
+        if (!already) _activeFilters.add(filter);
+      } else {
+        _activeFilters.remove('Receitas');
+        _activeFilters.remove('Despesas');
+        if (_activeFilters.contains(filter)) {
+          _activeFilters.remove(filter);
+        } else {
+          _activeFilters.add(filter);
+        }
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(
-          'Extratos', 
-          style: TextStyle(
-            color: theme.colorScheme.onSurface, 
-            fontWeight: FontWeight.bold, 
-            fontSize: 24
-          )
-        ),
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
+        title: _isSearching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                style: TextStyle(color: theme.colorScheme.onSurface),
+                decoration: InputDecoration(
+                  hintText: 'Buscar por título...',
+                  hintStyle: TextStyle(
+                    color: isDark ? Colors.white38 : Colors.black38,
+                  ),
+                  border: InputBorder.none,
+                ),
+                onChanged: (value) =>
+                    setState(() => _searchQuery = value.toLowerCase()),
+              )
+            : Text(
+                'Extratos',
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 24,
+                ),
+              ),
         actions: [
-          IconButton(
-            icon: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.cardDark : AppColors.surfaceLight, 
-                shape: BoxShape.circle
+          if (_isSearching)
+            IconButton(
+              icon: Icon(Icons.close,
+                  color: isDark ? Colors.white70 : Colors.black54),
+              onPressed: () => setState(() {
+                _isSearching = false;
+                _searchQuery = '';
+                _searchController.clear();
+              }),
+            )
+          else
+            IconButton(
+              icon: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.cardDark : AppColors.surfaceLight,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.search,
+                    color: isDark ? Colors.white70 : Colors.black54, size: 20),
               ),
-              child: Icon(
-                Icons.search, 
-                color: isDark ? Colors.white70 : Colors.black54, 
-                size: 20
-              ),
+              onPressed: () => setState(() => _isSearching = true),
             ),
-            onPressed: () {},
-          ),
           const SizedBox(width: 10),
         ],
       ),
-      body: Column(
-        children: [
-          /// MONTH SELECTOR
-          _monthSelector(context),
+      body: StreamBuilder<List<TransactionModel>>(
+        stream: _repository.getCombinedTransactions(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Center(
+                child: CircularProgressIndicator(color: AppColors.primary));
+          }
 
-          /// FILTERS
-          _filterPills(context),
+          final allTransactions = snapshot.data ?? [];
+          final months = _extractMonths(allTransactions);
+          final effectiveMonth =
+              (_selectedMonth != null && months.contains(_selectedMonth))
+                  ? _selectedMonth!
+                  : (months.isNotEmpty ? months.first : '');
 
-          Expanded(
-            child: StreamBuilder<List<TransactionModel>>(
-              stream: _repository.getCombinedTransactions(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return Center(child: CircularProgressIndicator(color: AppColors.primary));
-                }
+          final filtered = effectiveMonth.isEmpty
+              ? <TransactionModel>[]
+              : _applyFilters(allTransactions, effectiveMonth);
 
-                var transactions = snapshot.data ?? [];
+          double totalIncome = 0;
+          double totalExpense = 0;
+          for (var t in filtered) {
+            if (t.type == TransactionType.income) {
+              totalIncome += t.value;
+            } else {
+              totalExpense += t.value;
+            }
+          }
 
-                // Apply simple filtering
-                if (_activeFilter == 'Receitas') {
-                  transactions = transactions.where((t) => t.type == TransactionType.income).toList();
-                } else if (_activeFilter == 'Despesas') {
-                  transactions = transactions.where((t) => t.type == TransactionType.expense).toList();
-                } else if (_activeFilter != 'Todos') {
-                  transactions = transactions.where((t) => t.category == _activeFilter).toList();
-                }
-
-                double totalIncome = 0;
-                double totalExpense = 0;
-                for (var t in transactions) {
-                  if (t.type == TransactionType.income) {
-                    totalIncome += t.value;
-                  } else {
-                    totalExpense += t.value;
-                  }
-                }
-
-                return CustomScrollView(
+          return Column(
+            children: [
+              _monthSelector(context, months, effectiveMonth, isDark),
+              _filterPills(context, isDark),
+              Expanded(
+                child: CustomScrollView(
                   slivers: [
-                    /// SUMMARY CARDS
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 20),
                         child: Row(
                           children: [
-                            Expanded(child: _summaryCard(context, 'Entradas', totalIncome, AppColors.positive, Icons.trending_up)),
+                            Expanded(
+                              child: _summaryCard(context, 'Entradas',
+                                  totalIncome, AppColors.positive,
+                                  Icons.trending_up),
+                            ),
                             const SizedBox(width: 15),
-                            Expanded(child: _summaryCard(context, 'Saídas', totalExpense, AppColors.negative, Icons.trending_down)),
+                            Expanded(
+                              child: _summaryCard(context, 'Saídas',
+                                  totalExpense, AppColors.negative,
+                                  Icons.trending_down),
+                            ),
                           ],
                         ),
                       ),
                     ),
-
-                    /// TRANSACTION LIST GROUPED BY DATE
-                    ..._buildGroupedList(context, transactions),
-                    
+                    ..._buildGroupedList(context, filtered),
                     const SliverToBoxAdapter(child: SizedBox(height: 100)),
                   ],
-                );
-              },
-            ),
-          ),
-        ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _monthSelector(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final months = ['Fev 2026', 'Jan 2026', 'Dez 2025', 'Nov 2025'];
+  Widget _monthSelector(BuildContext context, List<String> months,
+      String effectiveMonth, bool isDark) {
+    if (months.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       height: 50,
       child: ListView.builder(
@@ -140,20 +248,28 @@ class _TransactionsPageState extends State<TransactionsPage> {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: months.length,
         itemBuilder: (context, index) {
-          final isSelected = index == 0;
-          return Container(
-            margin: const EdgeInsets.only(right: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isSelected ? AppColors.primary : (isDark ? AppColors.cardDark : AppColors.surfaceLight),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              months[index],
-              style: TextStyle(
-                color: isSelected ? Colors.black : (isDark ? Colors.white60 : Colors.black54),
-                fontWeight: FontWeight.bold,
+          final ym = months[index];
+          final isSelected = ym == effectiveMonth;
+          return GestureDetector(
+            onTap: () => setState(() => _selectedMonth = ym),
+            child: Container(
+              margin: const EdgeInsets.only(right: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? AppColors.primary
+                    : (isDark ? AppColors.cardDark : AppColors.surfaceLight),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                _monthLabel(ym),
+                style: TextStyle(
+                  color: isSelected
+                      ? Colors.black
+                      : (isDark ? Colors.white60 : Colors.black54),
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           );
@@ -162,33 +278,41 @@ class _TransactionsPageState extends State<TransactionsPage> {
     );
   }
 
-  Widget _filterPills(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+  Widget _filterPills(BuildContext context, bool isDark) {
     return Container(
       height: 60,
       margin: const EdgeInsets.only(top: 15),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: _filters.length,
+        itemCount: _filterOptions.length,
         itemBuilder: (context, index) {
-          final filter = _filters[index];
-          final isSelected = _activeFilter == filter;
+          final filter = _filterOptions[index];
+          final isSelected = filter == 'Todos'
+              ? _activeFilters.isEmpty
+              : _activeFilters.contains(filter);
           return Padding(
             padding: const EdgeInsets.only(right: 8.0),
             child: ChoiceChip(
               label: Text(filter),
               selected: isSelected,
-              onSelected: (val) => setState(() => _activeFilter = filter),
+              onSelected: (_) => _onFilterTap(filter),
               selectedColor: AppColors.primary.withValues(alpha: 0.2),
-              backgroundColor: isDark ? AppColors.cardDark : AppColors.surfaceLight,
+              backgroundColor:
+                  isDark ? AppColors.cardDark : AppColors.surfaceLight,
               labelStyle: TextStyle(
-                color: isSelected ? AppColors.primary : (isDark ? Colors.white60 : Colors.black54),
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected
+                    ? AppColors.primary
+                    : (isDark ? Colors.white60 : Colors.black54),
+                fontWeight:
+                    isSelected ? FontWeight.bold : FontWeight.normal,
               ),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              side: BorderSide(color: isSelected ? AppColors.primary : Colors.transparent),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
+              side: BorderSide(
+                  color: isSelected
+                      ? AppColors.primary
+                      : Colors.transparent),
             ),
           );
         },
@@ -196,7 +320,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
     );
   }
 
-  Widget _summaryCard(BuildContext context, String label, double value, Color color, IconData icon) {
+  Widget _summaryCard(BuildContext context, String label, double value,
+      Color color, IconData icon) {
     return AppCard(
       padding: const EdgeInsets.all(16),
       color: color.withValues(alpha: 0.05),
@@ -209,38 +334,45 @@ class _TransactionsPageState extends State<TransactionsPage> {
             children: [
               Icon(icon, color: color, size: 14),
               const SizedBox(width: 5),
-              Text(label, style: TextStyle(color: color.withValues(alpha: 0.7), fontSize: 12)),
+              Text(label,
+                  style: TextStyle(
+                      color: color.withValues(alpha: 0.7), fontSize: 12)),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             CurrencyFormatter.format(value),
-            style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16),
+            style: TextStyle(
+                color: color, fontWeight: FontWeight.bold, fontSize: 16),
           ),
         ],
       ),
     );
   }
 
-  List<Widget> _buildGroupedList(BuildContext context, List<TransactionModel> transactions) {
+  List<Widget> _buildGroupedList(
+      BuildContext context, List<TransactionModel> transactions) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+
     if (transactions.isEmpty) {
       return [
         SliverFillRemaining(
           child: Center(
             child: Text(
-              'Nenhuma transação', 
-              style: TextStyle(color: isDark ? Colors.white38 : Colors.black38)
-            )
+              'Nenhuma transação',
+              style: TextStyle(
+                  color: isDark ? Colors.white38 : Colors.black38),
+            ),
           ),
-        )
+        ),
       ];
     }
 
     final groups = <String, List<TransactionModel>>{};
     for (var tx in transactions) {
-      final dateStr = "${tx.date.day.toString().padLeft(2, '0')} DE ${_getMonthName(tx.date.month)}";
+      final dateStr =
+          '${tx.date.day.toString().padLeft(2, '0')} DE ${_getMonthName(tx.date.month)}';
       groups.putIfAbsent(dateStr, () => []).add(tx);
     }
 
@@ -253,24 +385,23 @@ class _TransactionsPageState extends State<TransactionsPage> {
             child: Text(
               date,
               style: TextStyle(
-                color: isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight, 
-                fontWeight: FontWeight.bold, 
-                fontSize: 12
+                color: isDark
+                    ? AppColors.textTertiaryDark
+                    : AppColors.textSecondaryLight,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
               ),
             ),
           ),
         ),
       );
-
       slivers.add(
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           sliver: SliverList(
             delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final tx = txs[index];
-                return TransactionTile(transaction: tx);
-              },
+              (context, index) =>
+                  TransactionTile(transaction: txs[index]),
               childCount: txs.length,
             ),
           ),
@@ -282,7 +413,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   String _getMonthName(int month) {
-    const months = ['JAN.', 'FEV.', 'MAR.', 'ABR.', 'MAI.', 'JUN.', 'JUL.', 'AGO.', 'SET.', 'OUT.', 'NOV.', 'DEZ.'];
+    const months = [
+      'JAN.', 'FEV.', 'MAR.', 'ABR.', 'MAI.', 'JUN.',
+      'JUL.', 'AGO.', 'SET.', 'OUT.', 'NOV.', 'DEZ.'
+    ];
     return months[month - 1];
   }
 }
