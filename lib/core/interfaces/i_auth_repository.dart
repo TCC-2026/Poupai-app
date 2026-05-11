@@ -17,4 +17,5 @@ abstract class IAuthRepository {
   Future<UserCredential> signInWithGoogle();
   Future<UserCredential> signInWithApple();
   Future<void> signOut();
+  Future<void> sendPasswordResetEmail(String email);
 }

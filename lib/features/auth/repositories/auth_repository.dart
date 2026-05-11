@@ -114,6 +114,15 @@ class AuthRepository implements IAuthRepository {
     }
   }
 
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      throw _handleAuthException(e);
+    }
+  }
+
   // Tratamento de erros amigável
   String _handleAuthException(FirebaseAuthException e) {
     switch (e.code) {
