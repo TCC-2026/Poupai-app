@@ -8,6 +8,7 @@ import '../../transactions/repositories/transaction_repository.dart';
 import '../../transactions/pages/transactions_page.dart';
 import '../../transactions/pages/add_transaction_page.dart';
 import '../../profile/pages/profile_page.dart';
+import '../../limits/pages/limites_screen.dart';
 import '../widgets/financial_header.dart';
 import '../widgets/recent_transactions_section.dart';
 
@@ -32,7 +33,7 @@ class _DashboardPageState extends State<DashboardPage> {
     _pages = [
       _HomeContent(user: user),
       const TransactionsPage(),
-      const Center(child: Text("Metas")),
+      const LimitesScreen(),
       const Center(child: Text("IA Coach")),
       const ProfilePage(),
     ];
@@ -95,7 +96,7 @@ class _DashboardPageState extends State<DashboardPage> {
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: "Início"),
             BottomNavigationBarItem(icon: Icon(Icons.sync_alt), label: "Extratos"),
-            BottomNavigationBarItem(icon: Icon(Icons.track_changes), label: "Metas"),
+            BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_outlined), activeIcon: Icon(Icons.account_balance_wallet), label: "Limites"),
             BottomNavigationBarItem(icon: Icon(Icons.auto_awesome_outlined), activeIcon: Icon(Icons.auto_awesome), label: "IA"),
             BottomNavigationBarItem(icon: Icon(Icons.person_outline), activeIcon: Icon(Icons.person), label: "Perfil"),
           ],

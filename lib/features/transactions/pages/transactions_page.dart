@@ -22,7 +22,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   final _searchController = TextEditingController();
 
   String? _selectedMonth;
-  Set<String> _activeFilters = {};
+  final Set<String> _activeFilters = {};
 
   final List<String> _filterOptions = [
     'Todos',
