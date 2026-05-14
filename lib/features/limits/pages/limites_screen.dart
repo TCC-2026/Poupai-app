@@ -45,16 +45,18 @@ class _LimitesScreenState extends State<LimitesScreen> {
     return '${names[date.month - 1]} ${date.year}';
   }
 
-  bool _canGoBack() {
-    if (_accountCreationDate == null) return true;
+  bool get _canGoBack {
+    if (_accountCreationDate == null) return false;
 
+    // Converte para local para garantir comparação correta de mês/ano no fuso do usuário
+    final startLocal = _accountCreationDate!.toLocal();
     final current = DateTime(_selectedMonth.year, _selectedMonth.month, 1);
-    final start = DateTime(_accountCreationDate!.year, _accountCreationDate!.month, 1);
+    final start = DateTime(startLocal.year, startLocal.month, 1);
 
     return current.isAfter(start);
   }
 
-  bool _canGoForward() {
+  bool get _canGoForward {
     final current = DateTime(_selectedMonth.year, _selectedMonth.month, 1);
     final limit = DateTime(_today.year, _today.month, 1);
 
@@ -62,6 +64,9 @@ class _LimitesScreenState extends State<LimitesScreen> {
   }
 
   void _changeMonth(int offset) {
+    if (offset < 0 && !_canGoBack) return;
+    if (offset > 0 && !_canGoForward) return;
+    
     setState(() {
       _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + offset);
     });
@@ -81,102 +86,134 @@ class _LimitesScreenState extends State<LimitesScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Container(
+        builder: (context, setModalState) => Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-            top: 20,
-            left: 20,
-            right: 20,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+            left: 16,
+            right: 16,
           ),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  limite == null ? 'Definir Novo Limite' : 'Editar Limite',
-                  style: Theme.of(context).textTheme.titleLarge,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-                DropdownButtonFormField<String>(
-                  initialValue: _categoriaSelecionada,
-                  decoration: InputDecoration(
-                    labelText: 'CATEGORIA',
-                    filled: true,
-                    fillColor: Theme.of(context).brightness == Brightness.dark 
-                        ? AppColors.cardInput 
-                        : AppColors.surfaceLight,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  items: AppCategories.expenseCategories.keys
-                      .map((cat) => DropdownMenuItem(
-                            value: cat,
-                            child: Row(
-                              children: [
-                                Icon(AppCategories.expenseCategories[cat]),
-                                const SizedBox(width: 10),
-                                Text(cat),
-                              ],
+          child: Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(28),
+            ),
+            padding: const EdgeInsets.all(24),
+            child: SingleChildScrollView(
+              child: SafeArea(
+                top: false,
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        limite == null ? 'Definir Novo Limite' : 'Editar Limite',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
                             ),
-                          ))
-                      .toList(),
-                  onChanged: (val) => setModalState(() => _categoriaSelecionada = val),
-                ),
-                const SizedBox(height: 15),
-                AppInputField(
-                  controller: _valorController,
-                  hintText: '0.00',
-                  label: 'VALOR LIMITE MÁXIMO',
-                  keyboardType: TextInputType.number,
-                  prefixIcon: Icons.account_balance_wallet_outlined,
-                  validator: (val) {
-                    if (val == null || val.isEmpty) return 'Informe o valor';
-                    if (double.tryParse(val.replaceFirst(',', '.')) == null) return 'Valor inválido';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 25),
-                AppButton(
-                  label: 'Salvar Limite',
-                  onPressed: () async {
-                    if (_formKey.currentState!.validate()) {
-                      setModalState(() => _isLoading = true);
-                      try {
-                        final novoLimite = LimiteModel(
-                          id: limite?.id ?? '',
-                          limitemax: double.parse(_valorController.text.replaceFirst(',', '.')),
-                          tipo: _categoriaSelecionada!,
-                          periodo: '${_selectedMonth.year}-${_selectedMonth.month.toString().padLeft(2, '0')}',
-                        );
-                        await _repository.saveLimite(novoLimite);
-                        if (mounted) {
-                          if (context.mounted) Navigator.pop(context);
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Erro ao salvar: $e')),
-                            );
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 24),
+                      DropdownButtonFormField<String>(
+                        value: _categoriaSelecionada,
+                        decoration: InputDecoration(
+                          labelText: 'CATEGORIA',
+                          filled: true,
+                          fillColor: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.cardInput
+                              : AppColors.surfaceLight,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        items: AppCategories.expenseCategories.keys
+                            .map((cat) => DropdownMenuItem(
+                                  value: cat,
+                                  child: Row(
+                                    children: [
+                                      Icon(AppCategories.expenseCategories[cat]),
+                                      const SizedBox(width: 10),
+                                      Text(cat),
+                                    ],
+                                  ),
+                                ))
+                            .toList(),
+                        onChanged: (val) => setModalState(() => _categoriaSelecionada = val),
+                      ),
+                      const SizedBox(height: 16),
+                      AppInputField(
+                        controller: _valorController,
+                        hintText: '0.00',
+                        label: 'VALOR LIMITE MÁXIMO',
+                        keyboardType: TextInputType.number,
+                        prefixIcon: Icons.account_balance_wallet_outlined,
+                        validator: (val) {
+                          if (val == null || val.isEmpty) return 'Informe o valor';
+                          if (double.tryParse(val.replaceFirst(',', '.')) == null) return 'Valor inválido';
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      AppButton(
+                        label: 'Salvar Limite',
+                        onPressed: () async {
+                          if (_formKey.currentState!.validate()) {
+                            setModalState(() => _isLoading = true);
+                            try {
+                              final novoLimite = LimiteModel(
+                                id: limite?.id ?? '',
+                                limitemax: double.parse(_valorController.text.replaceFirst(',', '.')),
+                                tipo: _categoriaSelecionada!,
+                                periodo: '${_selectedMonth.year}-${_selectedMonth.month.toString().padLeft(2, '0')}',
+                              );
+                              await _repository.saveLimite(novoLimite);
+                              if (mounted) {
+                                if (context.mounted) Navigator.pop(context);
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Erro ao salvar: $e')),
+                                  );
+                                }
+                              }
+                            } finally {
+                              setModalState(() => _isLoading = false);
+                            }
                           }
-                        }
-                      } finally {
-                        setModalState(() => _isLoading = false);
-                      }
-                    }
-                  },
-                  isLoading: _isLoading,
+                        },
+                        isLoading: _isLoading,
+                      ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  void _confirmarExclusao(LimiteModel limite) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir Limite'),
+        content: Text('Deseja realmente excluir o limite para ${limite.tipo}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () async {
+              await _repository.deleteLimite(limite.id);
+              if (mounted) Navigator.pop(context);
+            },
+            child: const Text('Excluir', style: TextStyle(color: AppColors.negative)),
+          ),
+        ],
       ),
     );
   }
@@ -209,7 +246,7 @@ class _LimitesScreenState extends State<LimitesScreen> {
               children: [
                 IconButton(
                   icon: const Icon(Icons.chevron_left),
-                  onPressed: () => _changeMonth(-1),
+                  onPressed: _canGoBack ? () => _changeMonth(-1) : null,
                 ),
                 Text(
                   _monthLabel(_selectedMonth).toUpperCase(),
@@ -220,7 +257,7 @@ class _LimitesScreenState extends State<LimitesScreen> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.chevron_right),
-                  onPressed: () => _changeMonth(1),
+                  onPressed: _canGoForward ? () => _changeMonth(1) : null,
                 ),
               ],
             ),
@@ -243,14 +280,16 @@ class _LimitesScreenState extends State<LimitesScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Text('Nenhum limite definido para este mês.'),
-                        const SizedBox(height: 16),
-                        AppButton(
-                          label: 'Copiar do mês anterior',
-                          width: 250,
-                          onPressed: () async {
-                            await _repository.clonarLimitesMesAnterior(_selectedMonth);
-                          },
-                        ),
+                        if (_canGoBack) ...[
+                          const SizedBox(height: 16),
+                          AppButton(
+                            label: 'Copiar do mês anterior',
+                            width: 250,
+                            onPressed: () async {
+                              await _repository.clonarLimitesMesAnterior(_selectedMonth);
+                            },
+                          ),
+                        ],
                       ],
                     ),
                   );
@@ -290,9 +329,17 @@ class _LimitesScreenState extends State<LimitesScreen> {
                                     ),
                                   ],
                                 ),
-                                IconButton(
-                                  icon: const Icon(Icons.edit_outlined, size: 20),
-                                  onPressed: () => _abrirModalForm(limite: item.limite),
+                                Row(
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.edit_outlined, size: 20),
+                                      onPressed: () => _abrirModalForm(limite: item.limite),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.negative),
+                                      onPressed: () => _confirmarExclusao(item.limite),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
