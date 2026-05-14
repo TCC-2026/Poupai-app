@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../../../core/constants/app_categories.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -23,6 +24,14 @@ class _LimitesScreenState extends State<LimitesScreen> {
 
   // Estado para controle de mês (igual ao Extratos)
   DateTime _selectedMonth = DateTime.now();
+  DateTime? _accountCreationDate;
+  final DateTime _today = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _accountCreationDate = FirebaseAuth.instance.currentUser?.metadata.creationTime;
+  }
 
   @override
   void dispose() {
@@ -34,6 +43,22 @@ class _LimitesScreenState extends State<LimitesScreen> {
   String _monthLabel(DateTime date) {
     const names = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
     return '${names[date.month - 1]} ${date.year}';
+  }
+
+  bool _canGoBack() {
+    if (_accountCreationDate == null) return true;
+
+    final current = DateTime(_selectedMonth.year, _selectedMonth.month, 1);
+    final start = DateTime(_accountCreationDate!.year, _accountCreationDate!.month, 1);
+
+    return current.isAfter(start);
+  }
+
+  bool _canGoForward() {
+    final current = DateTime(_selectedMonth.year, _selectedMonth.month, 1);
+    final limit = DateTime(_today.year, _today.month, 1);
+
+    return current.isBefore(limit);
   }
 
   void _changeMonth(int offset) {
