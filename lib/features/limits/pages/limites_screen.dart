@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../../../core/constants/app_categories.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -9,18 +10,23 @@ import '../models/limite_model.dart';
 import '../repositories/limites_repository.dart';
 
 class LimitesScreen extends StatefulWidget {
-  const LimitesScreen({super.key});
+  final ValueChanged<bool>? onViewModeChanged;
+
+  const LimitesScreen({super.key, this.onViewModeChanged});
 
   @override
-  State<LimitesScreen> createState() => _LimitesScreenState();
+  State<LimitesScreen> createState() => LimitesScreenState();
 }
 
-class _LimitesScreenState extends State<LimitesScreen> {
+class LimitesScreenState extends State<LimitesScreen> {
   final LimitesRepository _repository = LimitesRepository();
   final _formKey = GlobalKey<FormState>();
   final _valorController = TextEditingController();
   String? _categoriaSelecionada;
   bool _isLoading = false;
+
+  // Estado para controle de visualização
+  bool _isChartView = false;
 
   // Estado para controle de mês (igual ao Extratos)
   DateTime _selectedMonth = DateTime.now();
@@ -47,32 +53,27 @@ class _LimitesScreenState extends State<LimitesScreen> {
 
   bool get _canGoBack {
     if (_accountCreationDate == null) return false;
-
-    // Converte para local para garantir comparação correta de mês/ano no fuso do usuário
     final startLocal = _accountCreationDate!.toLocal();
     final current = DateTime(_selectedMonth.year, _selectedMonth.month, 1);
     final start = DateTime(startLocal.year, startLocal.month, 1);
-
     return current.isAfter(start);
   }
 
   bool get _canGoForward {
     final current = DateTime(_selectedMonth.year, _selectedMonth.month, 1);
     final limit = DateTime(_today.year, _today.month, 1);
-
     return current.isBefore(limit);
   }
 
   void _changeMonth(int offset) {
     if (offset < 0 && !_canGoBack) return;
     if (offset > 0 && !_canGoForward) return;
-    
     setState(() {
       _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + offset);
     });
   }
 
-  void _abrirModalForm({LimiteModel? limite}) {
+  void abrirModalForm({LimiteModel? limite}) {
     if (limite != null) {
       _valorController.text = limite.limitemax.toString();
       _categoriaSelecionada = limite.tipo;
@@ -116,7 +117,7 @@ class _LimitesScreenState extends State<LimitesScreen> {
                       ),
                       const SizedBox(height: 24),
                       DropdownButtonFormField<String>(
-                        value: _categoriaSelecionada,
+                        initialValue: _categoriaSelecionada,
                         decoration: InputDecoration(
                           labelText: 'CATEGORIA',
                           filled: true,
@@ -209,7 +210,7 @@ class _LimitesScreenState extends State<LimitesScreen> {
           TextButton(
             onPressed: () async {
               await _repository.deleteLimite(limite.id);
-              if (mounted) Navigator.pop(context);
+              if (context.mounted) Navigator.pop(context);
             },
             child: const Text('Excluir', style: TextStyle(color: AppColors.negative)),
           ),
@@ -238,7 +239,7 @@ class _LimitesScreenState extends State<LimitesScreen> {
       ),
       body: Column(
         children: [
-          // Seletor de Mês (estilo Extratos)
+          // Seletor de Mês
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
@@ -262,6 +263,19 @@ class _LimitesScreenState extends State<LimitesScreen> {
               ],
             ),
           ),
+
+          // Switch Customizado para alternar visões
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: _CustomViewToggle(
+              isChartView: _isChartView,
+              onChanged: (val) {
+                setState(() => _isChartView = val);
+                widget.onViewModeChanged?.call(val);
+              },
+            ),
+          ),
+
           Expanded(
             child: StreamBuilder<List<LimiteComGasto>>(
               stream: _repository.getLimitesComGasto(targetMonth: _selectedMonth),
@@ -275,118 +289,474 @@ class _LimitesScreenState extends State<LimitesScreen> {
                 final limites = snapshot.data ?? [];
 
                 if (limites.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text('Nenhum limite definido para este mês.'),
-                        if (_canGoBack) ...[
-                          const SizedBox(height: 16),
-                          AppButton(
-                            label: 'Copiar do mês anterior',
-                            width: 250,
-                            onPressed: () async {
-                              await _repository.clonarLimitesMesAnterior(_selectedMonth);
-                            },
-                          ),
-                        ],
-                      ],
-                    ),
+                  return _EmptyState(
+                    onClone: () => _repository.clonarLimitesMesAnterior(_selectedMonth),
+                    showCloneButton: _canGoBack,
                   );
                 }
 
-                return ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: limites.length,
-                  itemBuilder: (context, index) {
-                    final item = limites[index];
-                    final percent = (item.gastoAtual / item.limite.limitemax).clamp(0.0, 1.0);
-                    final isOverLimit = item.gastoAtual > item.limite.limitemax;
-
-                    final barColor = Color.lerp(AppColors.primary, AppColors.negative, percent) ?? AppColors.primary;
-
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      AppCategories.expenseCategories[item.limite.tipo] ?? Icons.category,
-                                      color: barColor,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Text(
-                                      item.limite.tipo,
-                                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                                    ),
-                                  ],
-                                ),
-                                Row(
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.edit_outlined, size: 20),
-                                      onPressed: () => _abrirModalForm(limite: item.limite),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.negative),
-                                      onPressed: () => _confirmarExclusao(item.limite),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 15),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Gasto: ${CurrencyFormatter.format(item.gastoAtual)}',
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-                                Text(
-                                  'Limite: ${CurrencyFormatter.format(item.limite.limitemax)}',
-                                  style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondaryLight),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            LinearProgressIndicator(
-                              value: percent,
-                              backgroundColor: theme.brightness == Brightness.dark ? Colors.white10 : Colors.black12,
-                              color: barColor,
-                              minHeight: 8,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            if (isOverLimit) ...[
-                              const SizedBox(height: 8),
-                              Text(
-                                'Você ultrapassou o limite em ${CurrencyFormatter.format(item.gastoAtual - item.limite.limitemax)}',
-                                style: const TextStyle(color: AppColors.negative, fontSize: 12, fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ],
+                return AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: _isChartView
+                      ? _LimitsDonutChart(limites: limites)
+                      : _LimitsListView(
+                          limites: limites,
+                          onEdit: abrirModalForm,
+                          onDelete: _confirmarExclusao,
                         ),
-                      ),
-                    );
-                  },
                 );
               },
             ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primary,
-        onPressed: () => _abrirModalForm(),
-        child: const Icon(Icons.add, color: Colors.black),
+    );
+  }
+}
+
+/// Widget para alternar entre as visões Lista e Gráfico com animação de deslize
+class _CustomViewToggle extends StatelessWidget {
+  final bool isChartView;
+  final ValueChanged<bool> onChanged;
+
+  const _CustomViewToggle({
+    required this.isChartView,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth / 2;
+          return Stack(
+            children: [
+              // Fundo deslizante
+              AnimatedAlign(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOut,
+                alignment: isChartView ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: width,
+                  height: double.infinity,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // Botões
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => onChanged(false),
+                      behavior: HitTestBehavior.opaque,
+                      child: Center(
+                        child: Text(
+                          'LISTA',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            color: !isChartView ? Colors.black : theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => onChanged(true),
+                      behavior: HitTestBehavior.opaque,
+                      child: Center(
+                        child: Text(
+                          'GRÁFICO',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            color: isChartView ? Colors.black : theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Visualização em lista dos limites
+class _LimitsListView extends StatelessWidget {
+  final List<LimiteComGasto> limites;
+  final Function({LimiteModel? limite}) onEdit;
+  final Function(LimiteModel limite) onDelete;
+
+  const _LimitsListView({
+    required this.limites,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: limites.length,
+      itemBuilder: (context, index) {
+        final item = limites[index];
+        final percent = (item.gastoAtual / item.limite.limitemax).clamp(0.0, 1.0);
+        final isOverLimit = item.gastoAtual > item.limite.limitemax;
+        final barColor = Color.lerp(AppColors.primary, AppColors.negative, percent) ?? AppColors.primary;
+
+        return Card(
+          margin: const EdgeInsets.only(bottom: 16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          AppCategories.expenseCategories[item.limite.tipo] ?? Icons.category,
+                          color: barColor,
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          item.limite.tipo,
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined, size: 20),
+                          onPressed: () => onEdit(limite: item.limite),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.negative),
+                          onPressed: () => onDelete(item.limite),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Gasto: ${CurrencyFormatter.format(item.gastoAtual)}',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    Text(
+                      'Limite: ${CurrencyFormatter.format(item.limite.limitemax)}',
+                      style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondaryLight),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                LinearProgressIndicator(
+                  value: percent,
+                  backgroundColor: theme.brightness == Brightness.dark ? Colors.white10 : Colors.black12,
+                  color: barColor,
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                if (isOverLimit) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Você ultrapassou o limite em ${CurrencyFormatter.format(item.gastoAtual - item.limite.limitemax)}',
+                    style: const TextStyle(color: AppColors.negative, fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Visualização em Gráfico de Donut dos limites com efeito de preenchimento proporcional
+class _LimitsDonutChart extends StatefulWidget {
+  final List<LimiteComGasto> limites;
+
+  const _LimitsDonutChart({required this.limites});
+
+  @override
+  State<_LimitsDonutChart> createState() => _LimitsDonutChartState();
+}
+
+class _LimitsDonutChartState extends State<_LimitsDonutChart> {
+  int touchedIndex = -1;
+
+  final List<Color> _chartColors = [
+    Colors.cyanAccent,
+    Colors.purpleAccent,
+    Colors.orangeAccent,
+    Colors.pinkAccent,
+    Colors.blueAccent,
+    Colors.tealAccent,
+    Colors.amberAccent,
+    Colors.indigoAccent,
+    Colors.redAccent,
+    Colors.lightGreenAccent,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final totalLimites = widget.limites.fold(0.0, (sum, item) => sum + item.limite.limitemax);
+
+    return Column(
+      children: [
+        const SizedBox(height: 20),
+        SizedBox(
+          height: 300,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              PieChart(
+                PieChartData(
+                  pieTouchData: PieTouchData(
+                    touchCallback: (FlTouchEvent event, pieTouchResponse) {
+                      setState(() {
+                        if (!event.isInterestedForInteractions ||
+                            pieTouchResponse == null ||
+                            pieTouchResponse.touchedSection == null) {
+                          touchedIndex = -1;
+                          return;
+                        }
+                        // Como cada categoria tem 2 seções, o índice real é dividido por 2
+                        touchedIndex = pieTouchResponse.touchedSection!.touchedSectionIndex ~/ 2;
+                      });
+                    },
+                  ),
+                  borderData: FlBorderData(show: false),
+                  sectionsSpace: 0, // Espaço manual entre categorias
+                  centerSpaceRadius: 75,
+                  sections: _buildUnifiedSections(),
+                ),
+              ),
+              // Texto Central
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    touchedIndex == -1 ? 'LIMITES TOTAIS' : widget.limites[touchedIndex].limite.tipo.toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  Text(
+                    touchedIndex == -1
+                        ? CurrencyFormatter.format(totalLimites)
+                        : CurrencyFormatter.format(widget.limites[touchedIndex].limite.limitemax),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  if (touchedIndex != -1)
+                    Text(
+                      'Gasto: ${CurrencyFormatter.format(widget.limites[touchedIndex].gastoAtual)}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: widget.limites[touchedIndex].gastoAtual > widget.limites[touchedIndex].limite.limitemax
+                            ? AppColors.negative
+                            : AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            itemCount: widget.limites.length,
+            itemBuilder: (context, index) {
+              final item = widget.limites[index];
+              final color = _chartColors[index % _chartColors.length];
+              final isTouched = touchedIndex == index;
+              final consumptionPercent = (item.gastoAtual / item.limite.limitemax * 100).clamp(0.0, 100.0);
+
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    touchedIndex = isTouched ? -1 : index;
+                  });
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isTouched ? color.withValues(alpha: 0.1) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    border: isTouched ? Border.all(color: color.withValues(alpha: 0.5)) : null,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.limite.tipo,
+                              style: TextStyle(
+                                fontWeight: isTouched ? FontWeight.bold : FontWeight.normal,
+                                color: isTouched ? color : theme.colorScheme.onSurface,
+                              ),
+                            ),
+                            Text(
+                              '${consumptionPercent.toStringAsFixed(0)}% consumido',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        CurrencyFormatter.format(item.gastoAtual),
+                        style: TextStyle(
+                          fontWeight: isTouched ? FontWeight.bold : FontWeight.normal,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<PieChartSectionData> _buildUnifiedSections() {
+    final List<PieChartSectionData> sections = [];
+    
+    for (int i = 0; i < widget.limites.length; i++) {
+      final item = widget.limites[i];
+      final color = _chartColors[i % _chartColors.length];
+      final isTouched = i == touchedIndex;
+      final radius = isTouched ? 45.0 : 35.0;
+
+      // Cálculo de preenchimento
+      final spentValue = item.gastoAtual.clamp(0.0, item.limite.limitemax);
+      final remainingValue = (item.limite.limitemax - spentValue).clamp(0.0, item.limite.limitemax);
+      
+      // Se houver estouro de limite, a barra de gasto preenche tudo e muda de cor
+      final isOverLimit = item.gastoAtual > item.limite.limitemax;
+
+      // 1. Seção de Gasto (Sólida)
+      sections.add(
+        PieChartSectionData(
+          color: isOverLimit ? AppColors.negative : color,
+          value: spentValue,
+          title: isTouched ? '${(item.gastoAtual / item.limite.limitemax * 100).toStringAsFixed(0)}%' : '',
+          radius: radius,
+          titleStyle: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
+      );
+
+      // 2. Seção Restante (Transparente/Fundo)
+      // Adicionamos uma pequena margem (0.01%) para criar o efeito de separação visual entre categorias
+      // se não for a última seção do gráfico
+      sections.add(
+        PieChartSectionData(
+          color: color.withValues(alpha: 0.12),
+          value: remainingValue,
+          title: '',
+          radius: radius,
+          // Adicionamos um borderSide apenas para separar visualmente as categorias no final do bloco
+          borderSide: i < widget.limites.length - 1 
+              ? const BorderSide(color: Colors.transparent, width: 4) 
+              : BorderSide.none,
+        ),
+      );
+    }
+    
+    return sections;
+  }
+}
+
+/// Estado vazio da tela
+class _EmptyState extends StatelessWidget {
+  final VoidCallback onClone;
+  final bool showCloneButton;
+
+  const _EmptyState({required this.onClone, required this.showCloneButton});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text('Nenhum limite definido para este mês.'),
+          if (showCloneButton) ...[
+            const SizedBox(height: 16),
+            AppButton(
+              label: 'Copiar do mês anterior',
+              width: 250,
+              onPressed: onClone,
+            ),
+          ],
+        ],
       ),
     );
   }

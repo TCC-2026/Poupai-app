@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 
 class HomeWidgetService {
@@ -14,7 +15,7 @@ class HomeWidgetService {
       );
     } catch (e) {
       // In a real app, we might want to log this to a service like Crashlytics
-      print('Error updating Home Widget: $e');
+      debugPrint('Error updating Home Widget: $e');
     }
   }
 }
