@@ -3,19 +3,13 @@ import '../repositories/auth_repository.dart';
 
 class ForgotPasswordController extends ChangeNotifier {
   final AuthRepository _authRepository = AuthRepository();
-  final PageController pageController = PageController();
 
   final TextEditingController emailController = TextEditingController();
-  final TextEditingController codeController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController = TextEditingController();
 
-  int _currentStep = 1;
   bool _isLoading = false;
   String? _errorMessage;
   bool _emailSent = false;
 
-  int get currentStep => _currentStep;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get emailSent => _emailSent;
@@ -40,7 +34,7 @@ class ForgotPasswordController extends ChangeNotifier {
       await _authRepository.sendPasswordResetEmail(emailController.text.trim());
       _emailSent = true;
     } catch (e) {
-      _errorMessage = e.toString();
+      _errorMessage = e is String ? e : 'Ocorreu um erro. Verifique sua conexão e tente novamente.';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -55,10 +49,6 @@ class ForgotPasswordController extends ChangeNotifier {
   @override
   void dispose() {
     emailController.dispose();
-    codeController.dispose();
-    passwordController.dispose();
-    confirmPasswordController.dispose();
-    pageController.dispose();
     super.dispose();
   }
 }

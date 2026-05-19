@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_back_button.dart';
@@ -44,7 +43,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -71,7 +69,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   Widget _buildTopBar(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -82,11 +79,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         else
           const SizedBox(width: 48),
         Text(
-          !_controller.emailSent 
-            ? 'Recuperar Senha' 
+          !_controller.emailSent
+            ? 'Recuperar Senha'
             : 'E-mail Enviado',
           style: TextStyle(
-            color: isDark ? Colors.white : Colors.black,
+            color: theme.colorScheme.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -147,6 +144,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   Widget _buildSuccessStep(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -165,7 +163,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         RichText(
           textAlign: TextAlign.center,
           text: TextSpan(
-            style: const TextStyle(color: AppColors.textSecondaryDark, fontSize: 16, height: 1.5),
+            style: TextStyle(
+              color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+              fontSize: 16,
+              height: 1.5,
+            ),
             children: [
               const TextSpan(text: 'Foi enviado um e-mail a esse endereço: '),
               TextSpan(
