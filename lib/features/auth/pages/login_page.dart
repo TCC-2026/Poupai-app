@@ -152,7 +152,7 @@ class _LoginPageState extends State<LoginPage> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () {},
+                  onPressed: () => Navigator.pushNamed(context, AppRoutes.forgotPassword),
                   child: const Text(
                     "Esqueci minha senha",
                     style: TextStyle(
@@ -196,7 +196,7 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 60),
               Center(
                 child: GestureDetector(
-                  onTap: () => Navigator.pushNamed(context, '/signup'),
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.signup),
                   child: RichText(
                     text: TextSpan(
                       text: "Não tem conta? ",

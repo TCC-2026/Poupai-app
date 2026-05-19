@@ -95,19 +95,22 @@ class _DashboardPageState extends State<DashboardPage> {
           scale: showFab ? 1.0 : 0.0,
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeInOut,
-          child: FloatingActionButton(
-            backgroundColor: AppColors.primary,
-            onPressed: () {
-              if (_currentIndex == 0 || _currentIndex == 1) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AddTransactionPage()),
-                );
-              } else if (_currentIndex == 2) {
-                _limitesKey.currentState?.abrirModalForm();
-              }
-            },
-            child: const Icon(Icons.add, color: Colors.black),
+          child: IgnorePointer(
+            ignoring: !showFab,
+            child: FloatingActionButton(
+              backgroundColor: AppColors.primary,
+              onPressed: () {
+                if (_currentIndex == 0 || _currentIndex == 1) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AddTransactionPage()),
+                  );
+                } else if (_currentIndex == 2) {
+                  _limitesKey.currentState?.abrirModalForm();
+                }
+              },
+              child: const Icon(Icons.add, color: Colors.black),
+            ),
           ),
         ),
         bottomNavigationBar: BottomNavigationBar(

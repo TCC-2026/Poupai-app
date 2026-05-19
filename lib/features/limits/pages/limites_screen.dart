@@ -23,7 +23,6 @@ class LimitesScreenState extends State<LimitesScreen> {
   final _formKey = GlobalKey<FormState>();
   final _valorController = TextEditingController();
   String? _categoriaSelecionada;
-  bool _isLoading = false;
 
   // Estado para controle de visualização
   bool _isChartView = false;
@@ -33,10 +32,14 @@ class LimitesScreenState extends State<LimitesScreen> {
   DateTime? _accountCreationDate;
   final DateTime _today = DateTime.now();
 
+  // Stream cacheado — recriado apenas na mudança de mês, não em cada rebuild
+  late Stream<List<LimiteComGasto>> _limitesStream;
+
   @override
   void initState() {
     super.initState();
     _accountCreationDate = FirebaseAuth.instance.currentUser?.metadata.creationTime;
+    _limitesStream = _repository.getLimitesComGasto(targetMonth: _selectedMonth);
   }
 
   @override
@@ -70,17 +73,21 @@ class LimitesScreenState extends State<LimitesScreen> {
     if (offset > 0 && !_canGoForward) return;
     setState(() {
       _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + offset);
+      _limitesStream = _repository.getLimitesComGasto(targetMonth: _selectedMonth);
     });
   }
 
   void abrirModalForm({LimiteModel? limite}) {
     if (limite != null) {
-      _valorController.text = limite.limitemax.toString();
+      final raw = limite.limitemax;
+      _valorController.text = raw % 1 == 0 ? raw.toInt().toString() : raw.toString();
       _categoriaSelecionada = limite.tipo;
     } else {
       _valorController.clear();
       _categoriaSelecionada = AppCategories.expenseCategories.keys.first;
     }
+
+    bool modalIsLoading = false;
 
     showModalBottomSheet(
       context: context,
@@ -158,7 +165,7 @@ class LimitesScreenState extends State<LimitesScreen> {
                         label: 'Salvar Limite',
                         onPressed: () async {
                           if (_formKey.currentState!.validate()) {
-                            setModalState(() => _isLoading = true);
+                            setModalState(() => modalIsLoading = true);
                             try {
                               final novoLimite = LimiteModel(
                                 id: limite?.id ?? '',
@@ -167,23 +174,19 @@ class LimitesScreenState extends State<LimitesScreen> {
                                 periodo: '${_selectedMonth.year}-${_selectedMonth.month.toString().padLeft(2, '0')}',
                               );
                               await _repository.saveLimite(novoLimite);
-                              if (mounted) {
-                                if (context.mounted) Navigator.pop(context);
-                              }
+                              if (context.mounted) Navigator.pop(context);
                             } catch (e) {
-                              if (mounted) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Erro ao salvar: $e')),
-                                  );
-                                }
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Erro ao salvar: $e')),
+                                );
                               }
                             } finally {
-                              setModalState(() => _isLoading = false);
+                              setModalState(() => modalIsLoading = false);
                             }
                           }
                         },
-                        isLoading: _isLoading,
+                        isLoading: modalIsLoading,
                       ),
                     ],
                   ),
@@ -278,7 +281,7 @@ class LimitesScreenState extends State<LimitesScreen> {
 
           Expanded(
             child: StreamBuilder<List<LimiteComGasto>>(
-              stream: _repository.getLimitesComGasto(targetMonth: _selectedMonth),
+              stream: _limitesStream,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -375,6 +378,7 @@ class _CustomViewToggle extends StatelessWidget {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
+                            // Colors.black intencional: contraste máximo sobre fundo AppColors.primary (verde)
                             color: !isChartView ? Colors.black : theme.colorScheme.onSurface.withValues(alpha: 0.5),
                           ),
                         ),
@@ -391,6 +395,7 @@ class _CustomViewToggle extends StatelessWidget {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
+                            // Colors.black intencional: contraste máximo sobre fundo AppColors.primary (verde)
                             color: isChartView ? Colors.black : theme.colorScheme.onSurface.withValues(alpha: 0.5),
                           ),
                         ),

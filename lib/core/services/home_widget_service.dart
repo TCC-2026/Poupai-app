@@ -3,19 +3,30 @@ import 'package:home_widget/home_widget.dart';
 
 class HomeWidgetService {
   static const String widgetName = 'CustomHomeWidget';
-  static const String dataKey = 'weather_info';
+  static const String dataKey = 'balance_summary';
+  static const String whatsappKey = 'whatsapp_phone';
 
-  /// Updates the home widget with new weather information.
-  static Future<void> updateWeatherWidget(String weatherDescription) async {
+  static Future<void> updateWidget(String summary) async {
     try {
-      await HomeWidget.saveWidgetData<String>(dataKey, weatherDescription);
+      await HomeWidget.saveWidgetData<String>(dataKey, summary);
       await HomeWidget.updateWidget(
         name: widgetName,
         androidName: widgetName,
       );
     } catch (e) {
-      // In a real app, we might want to log this to a service like Crashlytics
       debugPrint('Error updating Home Widget: $e');
+    }
+  }
+
+  static Future<void> setWhatsappPhone(String phone) async {
+    try {
+      await HomeWidget.saveWidgetData<String>(whatsappKey, phone);
+      await HomeWidget.updateWidget(
+        name: widgetName,
+        androidName: widgetName,
+      );
+    } catch (e) {
+      debugPrint('Error setting WhatsApp phone in Home Widget: $e');
     }
   }
 }

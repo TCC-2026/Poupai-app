@@ -147,16 +147,19 @@ class LimitesRepository {
       }
     }
 
+    bool sub1Done = false;
+    bool sub2Done = false;
+
     sub1 = stream1.listen(
       (val) { lastLimites = val; update(); },
       onError: controller.addError,
-      onDone: () { if (sub2 == null) controller.close(); },
+      onDone: () { sub1Done = true; if (sub2Done) controller.close(); },
     );
 
     sub2 = stream2.listen(
       (val) { lastTransacoes = val; update(); },
       onError: controller.addError,
-      onDone: () { if (sub1 == null) controller.close(); },
+      onDone: () { sub2Done = true; if (sub1Done) controller.close(); },
     );
 
     controller.onCancel = () {
@@ -165,25 +168,6 @@ class LimitesRepository {
     };
 
     return controller.stream;
-  }
-
-  Future<double> getGastoMensalPorCategoria(String categoria) async {
-    if (_userId.isEmpty) return 0.0;
-    
-    final now = DateTime.now();
-    final firstDayOfMonth = DateTime(now.year, now.month, 1);
-    
-    final snapshot = await _transacoesRef
-        .where('type', isEqualTo: 'expense')
-        .where('category', isEqualTo: categoria)
-        .where('date', isGreaterThanOrEqualTo: firstDayOfMonth.toIso8601String())
-        .get();
-        
-    double total = 0;
-    for (var doc in snapshot.docs) {
-      total += (doc.data() as Map<String, dynamic>)['value'] ?? 0.0;
-    }
-    return total;
   }
 
   Future<void> deleteLimite(String id) async {
