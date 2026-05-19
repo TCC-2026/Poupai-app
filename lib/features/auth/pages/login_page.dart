@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../repositories/auth_repository.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/app_routes.dart';
+import '../../../core/widgets/app_input_field.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_back_button.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -13,15 +16,8 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final AuthRepository _authRepository = AuthRepository();
   bool _isLoading = false;
-  bool _obscurePassword = true;
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-
-  static const Color bgColor = AppColors.bgDark;
-  static const Color accentGreen = AppColors.primary;
-  static const Color textSecondary = AppColors.textSecondaryDark;
-  static const Color buttonBg = AppColors.cardInput;
-  static const Color fieldBgColor = AppColors.fieldBg;
 
   Future<void> _handleLogin() async {
     if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
@@ -103,6 +99,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _showErrorSnackBar(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
@@ -120,8 +117,11 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -129,31 +129,24 @@ class _LoginPageState extends State<LoginPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 16),
-              _buildBackButton(),
+              AppBackButton(onTap: () => Navigator.maybePop(context)),
               const SizedBox(height: 32),
               _buildHeader(),
               const SizedBox(height: 40),
-              _buildLabel("E-MAIL"),
-              const SizedBox(height: 8),
-              _buildTextField(
+              AppInputField(
                 controller: _emailController,
                 hintText: "seuemail@exemplo.com",
+                label: "E-MAIL",
                 prefixIcon: Icons.email_outlined,
+                keyboardType: TextInputType.emailAddress,
               ),
               const SizedBox(height: 24),
-              _buildLabel("SENHA"),
-              const SizedBox(height: 8),
-              _buildTextField(
+              AppInputField(
                 controller: _passwordController,
                 hintText: "Sua senha",
+                label: "SENHA",
                 prefixIcon: Icons.lock_outline,
                 isPassword: true,
-                obscureText: _obscurePassword,
-                onSuffixIconPressed: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
               ),
               const SizedBox(height: 16),
               Align(
@@ -163,14 +156,19 @@ class _LoginPageState extends State<LoginPage> {
                   child: const Text(
                     "Esqueci minha senha",
                     style: TextStyle(
-                      color: accentGreen,
+                      color: AppColors.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 24),
-              _buildPrimaryButton(),
+              AppButton(
+                label: "Entrar",
+                onPressed: _isLoading ? null : _handleLogin,
+                isLoading: _isLoading,
+                icon: Icons.arrow_forward,
+              ),
               const SizedBox(height: 32),
               _buildDivider(),
               const SizedBox(height: 32),
@@ -188,7 +186,7 @@ class _LoginPageState extends State<LoginPage> {
                   Expanded(
                     child: _buildSocialButton(
                       icon: Icons.apple,
-                      iconColor: Colors.white,
+                      iconColor: isDark ? Colors.white : Colors.black,
                       label: "Apple",
                       onTap: _handleAppleLogin,
                     ),
@@ -198,16 +196,16 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 60),
               Center(
                 child: GestureDetector(
-                  onTap: () => Navigator.pushNamed(context, '/signup'),
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.signup),
                   child: RichText(
-                    text: const TextSpan(
+                    text: TextSpan(
                       text: "Não tem conta? ",
-                      style: TextStyle(color: textSecondary),
-                      children: [
+                      style: TextStyle(color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
+                      children: const [
                         TextSpan(
                           text: "Criar conta grátis",
                           style: TextStyle(
-                            color: accentGreen,
+                            color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -224,20 +222,9 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _buildBackButton() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: buttonBg,
-        shape: BoxShape.circle,
-      ),
-      child: IconButton(
-        icon: const Icon(Icons.chevron_left, color: Colors.white),
-        onPressed: () => Navigator.maybePop(context),
-      ),
-    );
-  }
-
   Widget _buildHeader() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -248,14 +235,14 @@ class _LoginPageState extends State<LoginPage> {
               height: 64,
               width: 64,
               fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) => const Icon(Icons.account_balance_wallet, color: accentGreen, size: 64),
+              errorBuilder: (context, error, stackTrace) => const Icon(Icons.account_balance_wallet, color: AppColors.primary, size: 64),
             ),
             const SizedBox(width: 16),
-            const Expanded(
+            Expanded(
               child: Text(
                 "Bem-vindo de volta",
                 style: TextStyle(
-                  color: Colors.white,
+                  color: theme.colorScheme.onSurface,
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                 ),
@@ -265,14 +252,14 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 16),
         RichText(
-          text: const TextSpan(
+          text: TextSpan(
             text: "Entre na sua conta para continuar cuidando do seu dinheiro ",
             style: TextStyle(
-              color: textSecondary,
+              color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
               fontSize: 16,
               height: 1.5,
             ),
-            children: [
+            children: const [
               TextSpan(text: "💚"),
             ],
           ),
@@ -281,109 +268,20 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _buildLabel(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        color: textSecondary,
-        fontSize: 12,
-        fontWeight: FontWeight.bold,
-        letterSpacing: 1.2,
-      ),
-    );
-  }
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String hintText,
-    required IconData prefixIcon,
-    bool isPassword = false,
-    bool obscureText = false,
-    VoidCallback? onSuffixIconPressed,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: fieldBgColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-      ),
-      child: TextField(
-        controller: controller,
-        obscureText: obscureText,
-        style: const TextStyle(color: Colors.white),
-        decoration: InputDecoration(
-          hintText: hintText,
-          hintStyle: const TextStyle(color: textSecondary),
-          prefixIcon: Icon(prefixIcon, color: textSecondary),
-          suffixIcon: isPassword
-              ? IconButton(
-                  icon: Icon(
-                    obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                    color: textSecondary,
-                  ),
-                  onPressed: onSuffixIconPressed,
-                )
-              : null,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPrimaryButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: buttonBg,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 0,
-        ),
-        onPressed: _isLoading ? null : _handleLogin,
-        child: _isLoading
-            ? const SizedBox(
-                height: 24,
-                width: 24,
-                child: CircularProgressIndicator(
-                  color: accentGreen,
-                  strokeWidth: 3,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
-                  Text(
-                    "Entrar",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_forward, color: textSecondary, size: 20),
-                ],
-              ),
-      ),
-    );
-  }
-
   Widget _buildDivider() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Row(
-      children: const [
-        Expanded(child: Divider(color: Colors.white12)),
+      children: [
+        Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.black12)),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Text(
             "ou continue com",
-            style: TextStyle(color: textSecondary, fontSize: 12),
+            style: TextStyle(color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight, fontSize: 12),
           ),
         ),
-        Expanded(child: Divider(color: Colors.white12)),
+        Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.black12)),
       ],
     );
   }
@@ -394,12 +292,14 @@ class _LoginPageState extends State<LoginPage> {
     required String label,
     required VoidCallback onTap,
   }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
       height: 56,
       decoration: BoxDecoration(
-        color: fieldBgColor,
+        color: isDark ? AppColors.fieldBg : AppColors.surfaceLight,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        border: Border.all(color: isDark ? Colors.white12 : Colors.black12),
       ),
       child: InkWell(
         onTap: onTap,
@@ -411,8 +311,8 @@ class _LoginPageState extends State<LoginPage> {
             const SizedBox(width: 12),
             Text(
               label,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: theme.colorScheme.onSurface,
                 fontWeight: FontWeight.bold,
               ),
             ),

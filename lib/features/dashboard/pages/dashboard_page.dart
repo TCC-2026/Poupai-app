@@ -8,6 +8,7 @@ import '../../transactions/repositories/transaction_repository.dart';
 import '../../transactions/pages/transactions_page.dart';
 import '../../transactions/pages/add_transaction_page.dart';
 import '../../profile/pages/profile_page.dart';
+import '../../limits/pages/limites_screen.dart';
 import '../widgets/financial_header.dart';
 import '../widgets/recent_transactions_section.dart';
 
@@ -22,6 +23,9 @@ class _DashboardPageState extends State<DashboardPage> {
   int _currentIndex = 0;
   final authRepository = AuthRepository();
 
+  final GlobalKey<LimitesScreenState> _limitesKey = GlobalKey();
+  bool _isLimitesChartView = false;
+
   late final List<Widget> _pages;
 
   @override
@@ -32,7 +36,16 @@ class _DashboardPageState extends State<DashboardPage> {
     _pages = [
       _HomeContent(user: user),
       const TransactionsPage(),
-      const Center(child: Text("Metas")),
+      LimitesScreen(
+        key: _limitesKey,
+        onViewModeChanged: (isChart) {
+          if (mounted) {
+            setState(() {
+              _isLimitesChartView = isChart;
+            });
+          }
+        },
+      ),
       const Center(child: Text("IA Coach")),
       const ProfilePage(),
     ];
@@ -41,6 +54,9 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    
+    // O FAB deve estar visível na aba Início (0), Extratos (1) e Limites (2) na visão de Lista
+    final bool showFab = _currentIndex == 0 || _currentIndex == 1 || (_currentIndex == 2 && !_isLimitesChartView);
 
     return PopScope(
       canPop: false,
@@ -75,16 +91,28 @@ class _DashboardPageState extends State<DashboardPage> {
           index: _currentIndex,
           children: _pages,
         ),
-        floatingActionButton: _currentIndex == 0 || _currentIndex == 1
-            ? FloatingActionButton(
-                backgroundColor: AppColors.primary,
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AddTransactionPage()),
-                ),
-                child: const Icon(Icons.add, color: Colors.black),
-              )
-            : null,
+        floatingActionButton: AnimatedScale(
+          scale: showFab ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+          child: IgnorePointer(
+            ignoring: !showFab,
+            child: FloatingActionButton(
+              backgroundColor: AppColors.primary,
+              onPressed: () {
+                if (_currentIndex == 0 || _currentIndex == 1) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AddTransactionPage()),
+                  );
+                } else if (_currentIndex == 2) {
+                  _limitesKey.currentState?.abrirModalForm();
+                }
+              },
+              child: const Icon(Icons.add, color: Colors.black),
+            ),
+          ),
+        ),
         bottomNavigationBar: BottomNavigationBar(
           backgroundColor: theme.colorScheme.surface,
           selectedItemColor: theme.colorScheme.primary,
@@ -95,7 +123,7 @@ class _DashboardPageState extends State<DashboardPage> {
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: "Início"),
             BottomNavigationBarItem(icon: Icon(Icons.sync_alt), label: "Extratos"),
-            BottomNavigationBarItem(icon: Icon(Icons.track_changes), label: "Metas"),
+            BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_outlined), activeIcon: Icon(Icons.account_balance_wallet), label: "Limites"),
             BottomNavigationBarItem(icon: Icon(Icons.auto_awesome_outlined), activeIcon: Icon(Icons.auto_awesome), label: "IA"),
             BottomNavigationBarItem(icon: Icon(Icons.person_outline), activeIcon: Icon(Icons.person), label: "Perfil"),
           ],

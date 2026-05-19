@@ -11,6 +11,7 @@ class AppRoutes {
   static const String signup = '/signup';
   static const String forgotPassword = '/forgot-password';
   static const String dashboard = '/dashboard';
+  static const String forgotPassword = '/forgot-password';
 
   static Map<String, WidgetBuilder> get routes => {
     initial: (_) => const InitialPage(),
@@ -18,5 +19,6 @@ class AppRoutes {
     signup: (_) => const SignupPage(),
     forgotPassword: (_) => const ForgotPasswordPage(),
     dashboard: (_) => const DashboardPage(),
+    forgotPassword: (_) => const ForgotPasswordPage(),
   };
 }
