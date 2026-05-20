@@ -449,14 +449,33 @@ class _LimitsListView extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          AppCategories.expenseCategories[item.limite.tipo] ?? Icons.category,
-                          color: barColor,
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Icon(
+                              AppCategories.expenseCategories[item.limite.tipo] ?? Icons.category,
+                              color: barColor,
+                              size: 28,
+                            ),
+                          ],
                         ),
                         const SizedBox(width: 12),
-                        Text(
-                          item.limite.tipo,
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.limite.tipo,
+                              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            Text(
+                              '${(item.gastoAtual / item.limite.limitemax * 100).toStringAsFixed(0)}% consumido',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isOverLimit ? AppColors.negative : AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -562,13 +581,13 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
                           touchedIndex = -1;
                           return;
                         }
-                        // Como cada categoria tem 2 seções, o índice real é dividido por 2
+                        // Voltando para 2 seções por categoria (Gasto e Restante)
                         touchedIndex = pieTouchResponse.touchedSection!.touchedSectionIndex ~/ 2;
                       });
                     },
                   ),
                   borderData: FlBorderData(show: false),
-                  sectionsSpace: 0, // Espaço manual entre categorias
+                  sectionsSpace: 0,
                   centerSpaceRadius: 75,
                   sections: _buildUnifiedSections(),
                 ),
@@ -577,6 +596,18 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (touchedIndex != -1 && widget.limites[touchedIndex].gastoAtual > widget.limites[touchedIndex].limite.limitemax)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        'LIMITE ULTRAPASSADO!',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.negative,
+                        ),
+                      ),
+                    ),
                   Text(
                     touchedIndex == -1 ? 'LIMITES TOTAIS' : widget.limites[touchedIndex].limite.tipo.toUpperCase(),
                     style: TextStyle(
@@ -620,7 +651,8 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
               final item = widget.limites[index];
               final color = _chartColors[index % _chartColors.length];
               final isTouched = touchedIndex == index;
-              final consumptionPercent = (item.gastoAtual / item.limite.limitemax * 100).clamp(0.0, 100.0);
+              final isOverLimit = item.gastoAtual > item.limite.limitemax;
+              final consumptionPercent = (item.gastoAtual / item.limite.limitemax * 100);
 
               return GestureDetector(
                 onTap: () {
@@ -643,7 +675,7 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
                         width: 12,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: color,
+                          color: isOverLimit ? AppColors.negative : color,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -656,14 +688,15 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
                               item.limite.tipo,
                               style: TextStyle(
                                 fontWeight: isTouched ? FontWeight.bold : FontWeight.normal,
-                                color: isTouched ? color : theme.colorScheme.onSurface,
+                                color: isTouched ? (isOverLimit ? AppColors.negative : color) : theme.colorScheme.onSurface,
                               ),
                             ),
                             Text(
                               '${consumptionPercent.toStringAsFixed(0)}% consumido',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                                color: isOverLimit ? AppColors.negative : theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                                fontWeight: isOverLimit ? FontWeight.bold : FontWeight.normal,
                               ),
                             ),
                           ],
@@ -700,13 +733,13 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
       final spentValue = item.gastoAtual.clamp(0.0, item.limite.limitemax);
       final remainingValue = (item.limite.limitemax - spentValue).clamp(0.0, item.limite.limitemax);
       
-      // Se houver estouro de limite, a barra de gasto preenche tudo e muda de cor
-      final isOverLimit = item.gastoAtual > item.limite.limitemax;
+      // No gráfico, usamos as cores originais (não muda para vermelho)
+      // para evitar problemas de mesclagem visual e garantir interação correta
 
       // 1. Seção de Gasto (Sólida)
       sections.add(
         PieChartSectionData(
-          color: isOverLimit ? AppColors.negative : color,
+          color: color,
           value: spentValue,
           title: isTouched ? '${(item.gastoAtual / item.limite.limitemax * 100).toStringAsFixed(0)}%' : '',
           radius: radius,
@@ -719,17 +752,15 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
       );
 
       // 2. Seção Restante (Transparente/Fundo)
-      // Adicionamos uma pequena margem (0.01%) para criar o efeito de separação visual entre categorias
-      // se não for a última seção do gráfico
+      // Usamos um borderSide apenas se não for a última seção, para dar um leve respiro
       sections.add(
         PieChartSectionData(
           color: color.withValues(alpha: 0.12),
           value: remainingValue,
           title: '',
           radius: radius,
-          // Adicionamos um borderSide apenas para separar visualmente as categorias no final do bloco
           borderSide: i < widget.limites.length - 1 
-              ? const BorderSide(color: Colors.transparent, width: 4) 
+              ? const BorderSide(color: Colors.transparent, width: 2) 
               : BorderSide.none,
         ),
       );

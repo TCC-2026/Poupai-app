@@ -119,6 +119,9 @@ class _DashboardPageState extends State<DashboardPage> {
           unselectedItemColor: theme.colorScheme.onSurfaceVariant,
           currentIndex: _currentIndex,
           type: BottomNavigationBarType.fixed,
+          showSelectedLabels: false,
+          showUnselectedLabels: false,
+          iconSize: 28,
           onTap: (index) => setState(() => _currentIndex = index),
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: "Início"),
