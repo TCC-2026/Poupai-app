@@ -36,7 +36,7 @@ lib/
 │   ├── auth/
 │   │   ├── pages/
 │   │   │   ├── login_page.dart
-│   │   │   ├── signup_page.dart          # Onboarding multi-etapa: 7 passos (email) ou 3 passos (Google: telefone → saldo → sucesso)
+│   │   │   ├── signup_page.dart          # Onboarding multi-etapa: 7 passos (email) ou 3 passos (Google)
 │   │   │   ├── forgot_password_page.dart # Recuperação de senha — 2 estados: formulário e confirmação
 │   │   │   └── initial_page.dart         # Landing page
 │   │   ├── controllers/
@@ -55,7 +55,7 @@ lib/
 │   │   ├── pages/limites_screen.dart        # Tela de limites: lista + gráfico donut, CRUD, clonagem de mês
 │   │   └── repositories/limites_repository.dart  # Firestore CRUD + stream combinado limites+gastos
 │   ├── transactions/
-│   │   ├── models/transaction_model.dart   # Modelo de transação (com TransactionType enum, campo titulo obrigatório e dataVencimento opcional — apenas despesas)
+│   │   ├── models/transaction_model.dart   # Modelo de transação (TransactionType enum, titulo obrigatório, dataVencimento opcional — apenas despesas)
 │   │   ├── pages/
 │   │   │   ├── add_transaction_page.dart
 │   │   │   └── transactions_page.dart
@@ -64,8 +64,7 @@ lib/
 │       ├── pages/profile_page.dart
 │       └── utils/profile_synthesis_utils.dart  # Funções puras: filtrarPorPeriodo, calcSubtitulo, calcLabelSecao, pluralLancamento
 └── shared/
-    ├── widgets/user_avatar.dart
-    └── repositories/                  # Pasta vazia
+    └── widgets/user_avatar.dart
 ```
 
 ---
@@ -77,21 +76,18 @@ lib/
 - **Interfaces:** `IAuthRepository` e `ITransactionRepository` em `core/interfaces/`. Repositories concretos implementam essas interfaces.
 - **Banco de dados:** Cloud Firestore. Estrutura: `/users/{uid}/transacoes` (coleção única com campo `type: 'income' | 'expense'`).
 - **Autenticação:** Firebase Auth — email/senha, Google Sign-In, Apple Sign-In.
-- **Configuração Android:** Plugin Gradle `google-services` ativo; `android/app/google-services.json` está commitado no repositório (privado). Não remover — necessário para Google Sign-In e Firebase.
-- **Roteamento:** Centralizado em `core/navigation/app_routes.dart`. Usar sempre `AppRoutes.<constante>` nas navegações nomeadas. Para telas fora do mapa de rotas (ex: `AddTransactionPage`), ainda se usa `MaterialPageRoute` diretamente.
+- **Configuração Android:** `android/app/google-services.json` commitado no repositório (privado). Não remover — necessário para Google Sign-In e Firebase.
+- **Roteamento:** Centralizado em `core/navigation/app_routes.dart`. Usar sempre `AppRoutes.<constante>` nas navegações nomeadas. Para telas sem rota nomeada (ex: `AddTransactionPage`), usar `MaterialPageRoute` diretamente.
 - **themeController:** Singleton em `core/services/theme_controller.dart`. Nunca importar de `main.dart`.
-- **Auth state no startup:** `main.dart` verifica `FirebaseAuth.instance.currentUser` após `Firebase.initializeApp()` e passa `initialRoute` para `MainApp`. Usuários já logados vão direto ao dashboard.
-- **Fluxo de logout:** Navega para `AppRoutes.initial` (landing page), não para login. Limpa toda a pilha de navegação.
-- **Fluxo de cadastro (email):** 7 passos — nome → email → telefone → senha → confirmar senha → saldo inicial → sucesso. Após sucesso, navega para `AppRoutes.dashboard` limpando a pilha.
-- **Fluxo de cadastro (Google):** `SignupController.signUpWithGoogle()` autentica via Firebase, verifica `additionalUserInfo.isNewUser`. Se já tem conta, redireciona ao dashboard via flag `shouldNavigateToDashboard`. Se novo, pula para 3 passos: telefone → saldo inicial → sucesso.
-- **Indicador de progresso no onboarding:** `SignupController` expõe `displayStep` e `displayTotalSteps` — adapta automaticamente o contador e os dots para 7 (email) ou 3 (Google).
-- **Saldo inicial:** Capturado no último passo do onboarding. Salvo em `users/{uid}.initialBalance` e como transação de receita `"Saldo Inicial"` em `/receitas`. Duplicatas evitadas por busca prévia (fluxo Google).
-- **Telefone no cadastro:** Obrigatório para todos os usuários (mínimo 10 dígitos numéricos). Necessário para integração futura com WhatsApp (RF016/RF022). Unicidade verificada por query Firestore antes de qualquer gravação.
-- **Guard de double-submit:** Toda operação de escrita assíncrona deve usar um flag `_isSaving` local para desabilitar o botão enquanto o Firestore processa. Padrão já aplicado em `add_transaction_page.dart` e `signup_controller.dart`. Em modais com `StatefulBuilder`, o flag deve ser local à função (não campo da classe).
+- **Auth state no startup:** `main.dart` verifica `FirebaseAuth.instance.currentUser` após `Firebase.initializeApp()`. Usuários já logados vão direto ao dashboard.
+- **Fluxo de logout:** Navega para `AppRoutes.initial` (landing page), limpando toda a pilha de navegação.
+- **Fluxo de cadastro:** Email — 7 passos (nome → email → telefone → senha → confirmar → saldo → sucesso). Google — 3 passos (telefone → saldo → sucesso). Saldo inicial salvo em `users/{uid}.initialBalance` e como receita `"Saldo Inicial"`.
+- **Telefone no cadastro:** Obrigatório (mínimo 10 dígitos). Unicidade verificada por query Firestore antes de gravar. Necessário para integração WhatsApp (RF016/RF022).
+- **Guard de double-submit:** Usar flag `_isSaving` local para desabilitar botão durante operações assíncronas. Em modais com `StatefulBuilder`, o flag deve ser local à função (não campo da classe).
 - **Dashboard — botão voltar do sistema:** Abre `AlertDialog` "Sair do app?"; confirmar chama `SystemNavigator.pop()`.
-- **Limites por categoria:** Coleção `/users/{uid}/limites` com campos `tipo`, `limitemax`, `periodo` (formato `YYYY-MM`). `LimitesRepository._combineLatest` combina stream de limites e stream de transações para calcular gasto em memória, evitando índice Firestore composto. Stream cacheada no estado da tela — recriada apenas na mudança de mês.
-- **Home Widget Android:** `CustomHomeWidget.kt` lê `balance_summary` e `whatsapp_phone` do `widgetData` (SharedPreferences do plugin `home_widget`). Número do WhatsApp configurado via `HomeWidgetService.setWhatsappPhone()` chamado no `main.dart` — trocar para número de produção antes do lançamento.
-- **Recuperação de senha:** `ForgotPasswordPage` + `ForgotPasswordController`. Dois estados: formulário de e-mail e confirmação. Integra com `FirebaseAuth.sendPasswordResetEmail` via `AuthRepository`. Rota `AppRoutes.forgotPassword`.
+- **Limites por categoria:** Coleção `/users/{uid}/limites` com campos `tipo`, `limitemax`, `periodo` (formato `YYYY-MM`). `LimitesRepository._combineLatest` combina streams de limites e transações em memória, evitando índice Firestore composto.
+- **Home Widget Android:** `CustomHomeWidget.kt` lê `balance_summary` e `whatsapp_phone` via plugin `home_widget`. Número do WhatsApp configurado em `main.dart` — trocar para produção antes do lançamento.
+- **Recuperação de senha:** `ForgotPasswordPage` + `ForgotPasswordController`. Integra com `FirebaseAuth.sendPasswordResetEmail`. Rota `AppRoutes.forgotPassword`.
 
 ---
 
@@ -130,53 +126,65 @@ lib/
 | RF003 | Login via Google | Implementado |
 | RF004 | Recuperação de senha | Implementado (`ForgotPasswordPage` + Firebase `sendPasswordResetEmail`) |
 | RF005 | Exclusão de conta | **Pendente** |
-| RF006/RF007 | Inserção de receitas e despesas | Implementado |
-| RF008/RF009/RF021 | Limites de gastos por categoria | Implementado (`LimitesScreen`: CRUD de limites, barra de progresso, gráfico donut, clonagem de mês anterior, navegação por mês) |
+| RF006/RF007 | Inserção de receitas e despesas | Implementado (campo `dataVencimento` pendente em RF007 — apenas despesas) |
+| RF008/RF009 | Limites de gastos por categoria | Implementado (`LimitesScreen`: CRUD, barra de progresso, gráfico donut, clonagem de mês, navegação por mês) |
 | RF010 | Lista de lançamentos com filtros | Implementado |
 | RF011 | Dashboard gráfico | Implementado (`FinancialBarChart` com filtros por período) |
 | RF012 | Exportação XLSX/CSV | **Pendente** |
-| RF013 | Resumos diários via IA — geração de notícias, curiosidades ou conteúdo educacional financeiro via agente | **Pendente** |
+| RF013 | Resumos diários via IA — conteúdo educacional financeiro diário via agente | **Pendente** |
 | RF014 | Busca por período/item | Implementado |
 | RF015 | Categorização automática via IA | **Pendente** |
 | RF016 | Agente IA via WhatsApp | **Pendente** (aba IA Coach é placeholder) |
 | RF017/RF018 | Notificações de vencimento e gastos | **Pendente** |
 | RF019 | Indicadores financeiros (Selic, IPCA) | **Pendente** |
 | RF020 | Síntese de dados no perfil | Implementado (`profile_page.dart` + `profile_synthesis_utils.dart`: card com saldo, receitas/despesas, toggle mês/ano, ícone de visibilidade) |
+| RF021 | Configurar limite de gastos sugerido pela IA | **Pendente** (CRUD manual está no RF008; RF021 depende de RF015) |
 | RF022 | Vinculação de WhatsApp | Parcial (telefone obrigatório no signup; sem validação de formato real nem integração Twilio) |
-| RF023 | Agente recebe mensagens de texto e identifica intenções | **Pendente** |
-| RF024 | Agente processa mensagens de voz, transcreve e extrai dados | **Pendente** |
-| RF025 | Agente lê comprovantes/notas fiscais via imagem e extrai valores | **Pendente** |
-| RF026 | Usuário solicita resumos de gastos e projeções via chat | **Pendente** |
-| RF027 | Assistente atua como educador financeiro via WhatsApp | **Pendente** |
-| RF028 | Agente cadastra, edita e exclui receitas/despesas via WhatsApp | **Pendente** |
+| RF023–RF028 | Agente WhatsApp (texto, voz, imagem, relatórios, educação financeira, CRUD via chat) | **Pendente** — dependem do backend Node.js |
+
+---
 
 ## Regras de Negócio — Status
 
 | RN | Descrição | Status |
 |---|---|---|
 | RN001 | Autenticação obrigatória | Implementado |
-| RN002 | E-mail e telefone únicos | Parcial (email pelo Firebase Auth; telefone por query Firestore antes de salvar — sem índice dedicado) |
+| RN002 | E-mail e telefone únicos | Parcial (email pelo Firebase Auth; telefone por query Firestore — sem índice dedicado) |
 | RN003 | Senha mínima 8 chars + letras e números | Implementado |
-| RN004 | Valor, categoria e data obrigatórios; descrição e dataVencimento são opcionais (apenas despesas) | Parcial (dataVencimento não está no modelo ainda) |
+| RN004 | Valor, categoria e data obrigatórios; descrição e `dataVencimento` opcionais (apenas despesas) | Parcial (`dataVencimento` não está no modelo ainda) |
 | RN005 | Proibir valores negativos/zerados | Implementado (validação em `add_transaction_page.dart`) |
 | RN006 | Exclusão definitiva de conta | **Pendente** |
 | RN007 | Notificação 1 dia antes e no dia do vencimento | **Pendente** |
 | RN008 | Apenas 1 resumo diário por dia | **Pendente** |
-| RN009 | Saldo = Receitas − Despesas | Implementado (calculado em tempo real via `StreamBuilder` em `profile_page.dart` e `financial_header.dart`) |
-| RN010 | Limite = (valor gasto × 100) / valor limite | Implementado (`percent = gastoAtual / limitemax` em `limites_screen.dart`; exibido como barra de progresso e % no gráfico) |
+| RN009 | Saldo = Receitas − Despesas | Implementado (tempo real via `StreamBuilder` em `financial_header.dart` e `profile_page.dart`) |
+| RN010 | Limite = (valor gasto × 100) / valor limite | Implementado (`percent = gastoAtual / limitemax` em `limites_screen.dart`) |
 | RN011 | Saldo inicial inserido no cadastro | Implementado |
+
+---
+
+## Requisitos Não Funcionais — Status
+
+| RNF | Categoria | Descrição | Status |
+|---|---|---|---|
+| RNF001 | Usabilidade | Interface intuitiva, responsiva e de fácil navegação | Implementado |
+| RNF002 | Acessibilidade | Boas práticas de acessibilidade (contraste, leitura por voz, tamanho de fonte) | **Pendente** — sem `Semantics` |
+| RNF003 | Segurança | Senhas criptografadas; dados protegidos conforme LGPD | Parcial (Firebase Auth criptografa senhas; Vertex AI com retenção zero pendente de implementação) |
+| RNF004 | Compatibilidade | Android e iOS | Parcial (Android testado; iOS não validado em device real) |
+| RNF005 | Escalabilidade | Arquitetura que suporte crescimento de usuários | Parcial (Firestore escala; collection scan de telefone é O(n) — débito técnico) |
+| RNF006 | Confiabilidade | Integridade dos dados em caso de falha de conexão | Parcial (Firestore com cache offline; sem tratamento explícito de retry) |
+| RNF007 | Manutenibilidade | Código modular e documentado | Implementado (estrutura por features, interfaces e convenções no CLAUDE.md) |
 
 ---
 
 ## Débitos Técnicos Conhecidos
 
-1. **Testes parciais** — apenas `limite_model_test.dart` (serialização) e `transaction_model_test.dart`. Sem testes de widget ou integração.
-2. **Sem `Semantics`** — acessibilidade não implementada (RNF002).
-3. **`BuildContext` async gaps** em `profile_page.dart:211` e `:218` — avisos do linter pré-existentes.
-4. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, isso é aceitável no escopo do TCC.
-5. **Seletor de mês em `transactions_page.dart`** hardcoded com lista estática — não reflete meses reais das transações.
-6. **Unicidade de telefone via collection scan** — a query `where('phone', isEqualTo: phone)` percorre todos os documentos de `users`. Para escala, criar subcoleção `/phones/{numero}` com `{uid}` como valor (lookup O(1)). Aceitável no escopo do TCC.
-7. **Número WhatsApp do widget hardcoded em `main.dart`** — `HomeWidgetService.setWhatsappPhone('14155238886')` usa sandbox Twilio. Trocar para número de produção antes do lançamento.
+1. **Testes parciais** — apenas `limite_model_test.dart` e `transaction_model_test.dart` + testes unitários de `profile_synthesis_utils`. Sem testes de widget ou integração.
+2. **Acessibilidade ausente** — sem `Semantics` (RNF002).
+3. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, aceitável no escopo do TCC.
+4. **Seletor de mês em `transactions_page.dart`** hardcoded com lista estática — não reflete meses reais das transações.
+5. **Unicidade de telefone via collection scan** — `where('phone', isEqualTo: phone)` percorre todos os documentos. Para escala: subcoleção `/phones/{numero}`. Aceitável no escopo do TCC.
+6. **`dataVencimento` ausente em `TransactionModel`** — RF007 prevê data de vencimento em despesas; campo ainda não existe no modelo nem na UI. Ver roadmap no Plano de Sprints.
+7. **Número WhatsApp do widget hardcoded em `main.dart`** — usa sandbox Twilio. Trocar para número de produção antes do lançamento.
 
 ---
 
@@ -185,29 +193,41 @@ lib/
 Detalhado em [`docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md`](docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md).
 
 - **Junho de 2026** — apresentação **intermediária** (qualificação). MVP funcional com os RFs de maior prioridade.
-- **Dezembro de 2026** — apresentação **final** com projeto completo, dados reais e integração com agente WhatsApp.
+- **Dezembro de 2026** — apresentação **final** com projeto completo e integração com agente WhatsApp.
 
 ### Roadmap de `dataVencimento` (despesas com vencimento)
 
 **Até junho:**
 - Adicionar campo `dataVencimento` (opcional) em `TransactionModel` e na UI de criação de despesa.
 - Seção "Contas a Pagar" — lista de despesas com vencimento futuro ordenadas por data, com toggle **Pendente / Paga**.
-- Chip "Vence em breve" no `FinancialHeader` exibindo quantas contas vencem nos próximos 7 dias. Clicar filtra a lista.
-- Habilita RF017/RN007 (notificação de vencimento).
+- Chip "Vence em breve" no `FinancialHeader` — quantas contas vencem nos próximos 7 dias. Habilita RF017/RN007.
 
 **Até dezembro:**
-- **Projeção de saldo futuro** — `saldo atual − soma das despesas Pendentes com vencimento nos próximos X dias`. Exibido no dashboard como saldo projetado a 7 e 30 dias, com gráfico de linha do tempo.
-- Integração com agente WhatsApp (RF026) — agente responde "quanto vou ter no fim do mês?" usando a mesma lógica de projeção.
+- **Projeção de saldo futuro** — `saldo atual − despesas Pendentes com vencimento nos próximos X dias`. Exibido no dashboard a 7 e 30 dias.
+- Integração com agente WhatsApp (RF026) — agente responde projeções de saldo usando a mesma lógica.
 
 ---
 
-## Tecnologias Planejadas (ainda não integradas)
+## Tecnologias
 
-- **Node.js + PostgreSQL** — backend para o agente WhatsApp
-- **Gemini API** — IA para coach, categorização e resumos
-- **Twilio** — integração WhatsApp
-- **Heroku** — hospedagem do backend Node.js
-- **Vertex AI** — plataforma para comunicação com Gemini com retenção zero de dados (relevante para conformidade com LGPD)
+### Em uso
+
+| Pacote / Serviço | Uso |
+|---|---|
+| Flutter + Dart | Framework mobile |
+| Firebase Auth | Autenticação (email, Google, Apple) |
+| Cloud Firestore | Banco de dados em tempo real |
+| Twilio (sandbox) | Integração WhatsApp — número de produção pendente |
+
+### Planejadas (não integradas)
+
+| Tecnologia | Uso planejado |
+|---|---|
+| Node.js + PostgreSQL | Backend para o agente WhatsApp |
+| Gemini API | IA para coach, categorização e resumos |
+| Twilio (produção) | Integração WhatsApp com número real |
+| Heroku | Hospedagem do backend Node.js |
+| Vertex AI | Comunicação com Gemini com retenção zero de dados (LGPD) |
 
 <!-- code-review-graph MCP tools -->
 ## MCP Tools: code-review-graph
