@@ -46,6 +46,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   Future<void> _loadSwipeHint() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     final shown = prefs.getBool(_hintKey) ?? false;
     if (!shown) {
       setState(() => _swipeHintShown = false);
@@ -154,7 +155,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
     );
 
     if (confirmed == true) {
-      await _repository.deleteTransaction(tx.id);
+      try {
+        await _repository.deleteTransaction(tx.id);
+        if (!mounted) return;
+      } catch (e) {
+        if (!mounted) return;
+        // ignore: use_build_context_synchronously
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Erro ao excluir. Tente novamente.')),
+        );
+      }
     }
   }
 
@@ -463,8 +473,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
           ),
           onDelete: () => _confirmDelete(context, tx),
         ));
-        if (isFirst && i == 0) isFirst = false;
       }
+      if (isFirst && tiles.isNotEmpty) isFirst = false;
 
       slivers.add(
         SliverPadding(
