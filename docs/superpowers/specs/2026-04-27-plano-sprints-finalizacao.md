@@ -5,7 +5,7 @@
 **Repositório Flutter:** `poupai-app`  
 **Backend Node.js:** repositório separado, em andamento
 
-> **Última atualização:** 2026-05-21 (Sprint 4 em andamento)
+> **Última atualização:** 2026-05-21 (RF020 entregue; Sprint 4 em andamento)
 
 ---
 
@@ -39,12 +39,12 @@
 
 ---
 
-## Sprint 2 — Dashboard gráfico e Perfil ⚠️ PARCIALMENTE CONCLUÍDO
+## Sprint 2 — Dashboard gráfico e Perfil ✅ CONCLUÍDO
 **5 mai – 11 mai**
 
 - [x] **RF011** — Gráfico de barras receitas vs despesas (`FinancialBarChart` com filtros por período) — entregue via `feature/dashboard`
-- [ ] **RF020** ❌ — Síntese de dados no perfil: totais históricos de receitas, despesas e saldo acumulado — **ainda pendente**
-- [~] **RN009** ⚠️ — Saldo em tempo real: saldo exibido no header, mas sem recálculo reativo garantido ao adicionar/remover transação — **parcial**
+- [x] **RF020** ✅ — Síntese de dados no perfil: card com saldo acumulado, receitas/despesas, toggle mês/ano, ícone de visibilidade — `profile_page.dart` + `profile_synthesis_utils.dart` (14 testes unitários)
+- [x] **RN009** ✅ — Saldo em tempo real: `StreamBuilder` em `getCombinedTransactions()` recalcula automaticamente ao adicionar/remover transação — `_HomeContent` (dashboard) e `profile_page.dart`
 
 ---
 
@@ -54,7 +54,7 @@
 - [x] **RF008/RF009/RF021** — Tela de limites: CRUD completo, barra de progresso por categoria, gráfico donut, clonagem do mês anterior, navegação por mês — `LimitesScreen` + `LimitesRepository`
 - [x] **RN010** — Cálculo em tempo real: `percent = gastoAtual / limitemax` exibido como barra de progresso e % no gráfico donut
 - [x] Alerta visual quando limite está acima de 80% ou ultrapassado — implementado via cores na barra de progresso
-- [ ] **RF005/RN006** ❌ — Exclusão definitiva de conta: tela no perfil, confirmação, limpeza no Firestore + Firebase Auth — **ainda pendente** (movido para Sprint 6)
+- [ ] **RF005/RN006** ❌ — Exclusão definitiva de conta: tela no perfil, confirmação, limpeza no Firestore + Firebase Auth — **pendente**
 
 ---
 
@@ -85,7 +85,6 @@
 **2 jun – 8 jun**
 
 - [ ] **RF005/RN006** — Exclusão definitiva de conta (arrastou do Sprint 3)
-- [ ] **RF020** — Síntese de dados no perfil (arrastou do Sprint 2)
 - [ ] **RF022** — Finalizar vinculação de WhatsApp: validação de formato real do número + integração Twilio (hoje só armazena o número)
 - [ ] Débitos técnicos: resolver `BuildContext` async gaps em `profile_page.dart:211` e `:218`
 - [ ] Débitos técnicos: unificar `AuthInputField` com `AppInputField`
@@ -105,12 +104,10 @@
 | RF013 Resumos diários via IA | 4 | ❌ Não iniciado | **Alto** (depende backend Node.js) |
 | RF015 Categorização automática via IA | 4 | ❌ Não iniciado | **Alto** (depende backend Node.js) |
 | RF005/RN006 Exclusão de conta | 3 → 6 | ❌ Não iniciado | Médio |
-| RF020 Síntese de dados no perfil | 2 → 6 | ❌ Não iniciado | Baixo |
 | RF017/RF018 Notificações push | 5 | ❌ Não iniciado | Médio (setup FCM) |
 | RN007 Notificação antecipada | 5 | ❌ Não iniciado | Médio |
 | RF019 Indicadores financeiros | 5 | ❌ Não iniciado | Baixo (API pública) |
 | RF022 WhatsApp (validação real) | 6 | ⚠️ Parcial | Baixo |
-| RN009 Saldo em tempo real | 2 | ⚠️ Parcial | Baixo |
 
 ### Itens concluídos
 
@@ -124,6 +121,8 @@
 | RF010 Filtros de transações | Sprint 1 |
 | RF011 Dashboard gráfico (barras) | feature/dashboard |
 | RF014 Busca por período/item | Sprint 1 |
+| RF020 Síntese de dados no perfil | Sprint 2 (entregue 21/05) |
+| RN009 Saldo em tempo real | Sprint 2 (entregue 21/05) |
 | RN001 Autenticação obrigatória | Pré-planejamento |
 | RN002 Unicidade e-mail/telefone | Sprint 1 |
 | RN003 Senha mínima segura | Pré-planejamento |
@@ -135,7 +134,8 @@
 
 ## Alerta de prazo
 
-- **Hoje:** 21/05/2026 — início da 2ª semana do Sprint 4
+- **Hoje:** 21/05/2026 — 2ª semana do Sprint 4
 - **Deadline:** 09/06/2026 — **19 dias restantes**
 - **Sprints restantes:** Sprint 4 (4 dias), Sprint 5 (7 dias), Sprint 6 (7 dias)
+- **RF020 e RN009 entregues** — Sprint 2 agora 100% concluído
 - **Maior risco:** RF013 e RF015 dependem de backend Node.js pronto — se não estiver, essas features devem ser descartadas ou substituídas por mock local antes do prazo
