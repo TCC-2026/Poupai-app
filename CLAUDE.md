@@ -61,7 +61,8 @@ lib/
 │   │   │   └── transactions_page.dart
 │   │   └── repositories/transaction_repository.dart
 │   └── profile/
-│       └── pages/profile_page.dart
+│       ├── pages/profile_page.dart
+│       └── utils/profile_synthesis_utils.dart  # Funções puras: filtrarPorPeriodo, calcSubtitulo, calcLabelSecao, pluralLancamento
 └── shared/
     ├── widgets/user_avatar.dart
     └── repositories/                  # Pasta vazia
@@ -140,7 +141,7 @@ lib/
 | RF016 | Agente IA via WhatsApp | **Pendente** (aba IA Coach é placeholder) |
 | RF017/RF018 | Notificações de vencimento e gastos | **Pendente** |
 | RF019 | Indicadores financeiros (Selic, IPCA) | **Pendente** |
-| RF020 | Síntese de dados no perfil | **Pendente** |
+| RF020 | Síntese de dados no perfil | Implementado (`profile_page.dart` + `profile_synthesis_utils.dart`: card com saldo, receitas/despesas, toggle mês/ano, ícone de visibilidade) |
 | RF022 | Vinculação de WhatsApp | Parcial (telefone obrigatório no signup; sem validação de formato real nem integração Twilio) |
 
 ## Regras de Negócio — Status
@@ -155,7 +156,7 @@ lib/
 | RN006 | Exclusão definitiva de conta | **Pendente** |
 | RN007 | Notificação 1 dia antes e no dia do vencimento | **Pendente** |
 | RN008 | Apenas 1 resumo diário por dia | **Pendente** |
-| RN009 | Saldo = Receitas − Despesas | Parcial (exibido, mas sem recálculo em tempo real) |
+| RN009 | Saldo = Receitas − Despesas | Implementado (calculado em tempo real via `StreamBuilder` em `profile_page.dart` e `financial_header.dart`) |
 | RN010 | Limite = (valor gasto × 100) / valor limite | Implementado (`percent = gastoAtual / limitemax` em `limites_screen.dart`; exibido como barra de progresso e % no gráfico) |
 | RN011 | Saldo inicial inserido no cadastro | Implementado |
 
