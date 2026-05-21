@@ -6,6 +6,9 @@ import '../../../core/navigation/app_routes.dart';
 import '../../auth/repositories/auth_repository.dart';
 import '../../transactions/models/transaction_model.dart';
 import '../../transactions/repositories/transaction_repository.dart';
+import '../utils/profile_synthesis_utils.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -17,6 +20,9 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final authRepository = AuthRepository();
   final transactionRepository = TransactionRepository();
+
+  bool _isVisible = true;
+  bool _modoAno = true;
 
   Future<void> _logout() async {
     final theme = Theme.of(context);
@@ -54,6 +60,199 @@ class _ProfilePageState extends State<ProfilePage> {
         Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(AppRoutes.initial, (route) => false);
       }
     }
+  }
+
+  Widget _buildSegmentedControl() {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(30),
+      ),
+      padding: const EdgeInsets.all(3),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildSegBtn('Mês', !_modoAno, colorScheme),
+          _buildSegBtn('Ano', _modoAno, colorScheme),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSegBtn(String label, bool ativo, ColorScheme colorScheme) {
+    return GestureDetector(
+      onTap: () => setState(() => _modoAno = label == 'Ano'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: ativo ? AppColors.primary.withValues(alpha: 0.15) : Colors.transparent,
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.inter(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: ativo ? AppColors.primary : colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPill({
+    required String label,
+    required double valor,
+    required Color cor,
+    required int lancamentos,
+    required Color secondaryTextColor,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: GoogleFonts.inter(
+                  color: secondaryTextColor.withValues(alpha: 0.7),
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            _isVisible ? CurrencyFormatter.format(valor) : 'R\$ •••',
+            style: GoogleFonts.inter(
+              color: cor,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            pluralLancamento(lancamentos),
+            style: GoogleFonts.inter(
+              color: secondaryTextColor.withValues(alpha: 0.5),
+              fontSize: 10,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFinancialSynthesis({
+    required double saldo,
+    required double receitas,
+    required double despesas,
+    required int nReceitas,
+    required int nDespesas,
+    required String subtitulo,
+    required Color primaryTextColor,
+    required Color secondaryTextColor,
+  }) {
+    final saldoColor = saldo >= 0 ? AppColors.positive : AppColors.negative;
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primary.withValues(alpha: 0.15),
+            AppColors.primary.withValues(alpha: 0.04),
+          ],
+        ),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.22)),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildSegmentedControl(),
+              GestureDetector(
+                onTap: () => setState(() => _isVisible = !_isVisible),
+                child: Icon(
+                  _isVisible
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  color: secondaryTextColor,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Saldo acumulado',
+            style: GoogleFonts.inter(color: secondaryTextColor, fontSize: 12),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _isVisible ? CurrencyFormatter.format(saldo) : 'R\$ •••••••',
+            style: GoogleFonts.inter(
+              color: saldoColor,
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitulo,
+            style: GoogleFonts.inter(
+              color: secondaryTextColor.withValues(alpha: 0.6),
+              fontSize: 11,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Divider(color: Colors.white.withValues(alpha: 0.06), height: 1),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _buildPill(
+                  label: 'Receitas',
+                  valor: receitas,
+                  cor: AppColors.positive,
+                  lancamentos: nReceitas,
+                  secondaryTextColor: secondaryTextColor,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildPill(
+                  label: 'Despesas',
+                  valor: despesas,
+                  cor: AppColors.negative,
+                  lancamentos: nDespesas,
+                  secondaryTextColor: secondaryTextColor,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -100,32 +299,66 @@ class _ProfilePageState extends State<ProfilePage> {
                   stream: transactionRepository.getCombinedTransactions(),
                   builder: (context, snapshot) {
                     final txs = snapshot.data ?? [];
+                    final agora = DateTime.now();
+
+                    // Stat card totals (all-time)
                     final user = authRepository.currentUser;
-                    final creationTime = user?.metadata.creationTime ?? DateTime.now();
-                    final daysActive = DateTime.now().difference(creationTime).inDays;
+                    final creationTime = user?.metadata.creationTime ?? agora;
+                    final daysActive = agora.difference(creationTime).inDays;
                     final monthsActive = (daysActive / 30).ceil();
                     final displayMonths = monthsActive > 0 ? monthsActive : 1;
 
-                    return Row(
+                    // Synthesis totals (filtered by selected period)
+                    final txsFiltradas = filtrarPorPeriodo(txs, _modoAno, agora);
+                    final receitas = txsFiltradas
+                        .where((tx) => tx.type == TransactionType.income)
+                        .fold<double>(0, (sum, tx) => sum + tx.value);
+                    final despesas = txsFiltradas
+                        .where((tx) => tx.type == TransactionType.expense)
+                        .fold<double>(0, (sum, tx) => sum + tx.value);
+                    final saldo = receitas - despesas;
+                    final nReceitas =
+                        txsFiltradas.where((tx) => tx.type == TransactionType.income).length;
+                    final nDespesas =
+                        txsFiltradas.where((tx) => tx.type == TransactionType.expense).length;
+                    final subtitulo = calcSubtitulo(txsFiltradas, _modoAno, agora);
+
+                    return Column(
                       children: [
-                        _buildStatCard(
-                          icon: Icons.money,
-                          value: '${txs.length}',
-                          label: 'Transações',
-                          cardColor: cardColor,
-                          accentColor: accentGreen,
+                        _buildSectionTitle(calcLabelSecao(_modoAno, agora), secondaryTextColor),
+                        _buildFinancialSynthesis(
+                          saldo: saldo,
+                          receitas: receitas,
+                          despesas: despesas,
+                          nReceitas: nReceitas,
+                          nDespesas: nDespesas,
+                          subtitulo: subtitulo,
                           primaryTextColor: primaryTextColor,
                           secondaryTextColor: secondaryTextColor,
                         ),
-                        const SizedBox(width: 12),
-                        _buildStatCard(
-                          icon: Icons.calendar_month,
-                          value: '$displayMonths',
-                          label: displayMonths == 1 ? 'Mês ativo' : 'Meses ativos',
-                          cardColor: cardColor,
-                          accentColor: Colors.blueAccent,
-                          primaryTextColor: primaryTextColor,
-                          secondaryTextColor: secondaryTextColor,
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            _buildStatCard(
+                              icon: Icons.receipt_long,
+                              value: '${txs.length}',
+                              label: 'Transações',
+                              cardColor: cardColor,
+                              accentColor: accentGreen,
+                              primaryTextColor: primaryTextColor,
+                              secondaryTextColor: secondaryTextColor,
+                            ),
+                            const SizedBox(width: 12),
+                            _buildStatCard(
+                              icon: Icons.calendar_month,
+                              value: '$displayMonths',
+                              label: displayMonths == 1 ? 'Mês ativo' : 'Meses ativos',
+                              cardColor: cardColor,
+                              accentColor: Colors.blueAccent,
+                              primaryTextColor: primaryTextColor,
+                              secondaryTextColor: secondaryTextColor,
+                            ),
+                          ],
                         ),
                       ],
                     );
