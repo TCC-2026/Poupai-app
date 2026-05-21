@@ -30,7 +30,7 @@ lib/
 │       ├── app_input_field.dart
 │       ├── app_card.dart
 │       ├── app_back_button.dart
-│       ├── transaction_tile.dart
+│       ├── transaction_tile.dart       # StatefulWidget com swipe-to-reveal (onEdit/onDelete/peek); sem callbacks = comportamento atual
 │       └── theme_toggle_button.dart
 ├── features/
 │   ├── auth/
@@ -57,8 +57,8 @@ lib/
 │   ├── transactions/
 │   │   ├── models/transaction_model.dart   # Modelo de transação (TransactionType enum, titulo obrigatório, dataVencimento opcional — apenas despesas)
 │   │   ├── pages/
-│   │   │   ├── add_transaction_page.dart
-│   │   │   └── transactions_page.dart
+│   │   │   ├── add_transaction_page.dart  # Criação e edição unificadas; aceita `TransactionModel?` opcional
+│   │   │   └── transactions_page.dart     # Swipe-to-edit/delete com peek animation (SharedPreferences)
 │   │   └── repositories/transaction_repository.dart
 │   └── profile/
 │       ├── pages/profile_page.dart
@@ -88,6 +88,9 @@ lib/
 - **Limites por categoria:** Coleção `/users/{uid}/limites` com campos `tipo`, `limitemax`, `periodo` (formato `YYYY-MM`). `LimitesRepository._combineLatest` combina streams de limites e transações em memória, evitando índice Firestore composto.
 - **Home Widget Android:** `CustomHomeWidget.kt` lê `balance_summary` e `whatsapp_phone` via plugin `home_widget`. Número do WhatsApp configurado em `main.dart` — trocar para produção antes do lançamento.
 - **Recuperação de senha:** `ForgotPasswordPage` + `ForgotPasswordController`. Integra com `FirebaseAuth.sendPasswordResetEmail`. Rota `AppRoutes.forgotPassword`.
+- **Edição/exclusão de transações:** `TransactionTile` é `StatefulWidget` com `AnimationController` para swipe. Sem callbacks (`onEdit`/`onDelete` null) → swipe desabilitado (dashboard inalterado). `peek: true` dispara hint animation automática ao entrar na tela Extratos pela primeira vez (flag `extratos_swipe_hint_shown` em `SharedPreferences`).
+- **Formulário unificado (criar/editar):** `AddTransactionPage` aceita `TransactionModel? transaction`. Se preenchido → modo edição: campos pré-carregados, toggle de tipo bloqueado (`IgnorePointer` + `Opacity(0.45)`), chama `updateTransaction`. Sem parâmetro → modo criação normal.
+- **Grid de categorias:** 4 colunas (`crossAxisCount: 4`, `childAspectRatio: 0.85`, ícone 22px, texto 9px) em ambos os modos de `AddTransactionPage`.
 
 ---
 
@@ -115,6 +118,7 @@ lib/
 | `home_widget` | Widget Android na tela inicial |
 | `intl` | Formatação de moeda e datas |
 | `google_fonts` | Tipografia |
+| `shared_preferences` | Flag de peek animation (`extratos_swipe_hint_shown`) |
 
 ---
 
@@ -126,7 +130,7 @@ lib/
 | RF003 | Login via Google | Implementado |
 | RF004 | Recuperação de senha | Implementado (`ForgotPasswordPage` + Firebase `sendPasswordResetEmail`) |
 | RF005 | Exclusão de conta | **Pendente** |
-| RF006/RF007 | Inserção de receitas e despesas | Implementado (campo `dataVencimento` pendente em RF007 — apenas despesas) |
+| RF006/RF007 | Inserção, edição e exclusão de receitas e despesas | Implementado (edição via swipe na tela Extratos; `dataVencimento` pendente em RF007) |
 | RF008/RF009 | Limites de gastos por categoria | Implementado (`LimitesScreen`: CRUD, barra de progresso, gráfico donut, clonagem de mês, navegação por mês) |
 | RF010 | Lista de lançamentos com filtros | Implementado |
 | RF011 | Dashboard gráfico | Implementado (`FinancialBarChart` com filtros por período) |
@@ -151,7 +155,7 @@ lib/
 | RN001 | Autenticação obrigatória | Implementado |
 | RN002 | E-mail e telefone únicos | Parcial (email pelo Firebase Auth; telefone por query Firestore — sem índice dedicado) |
 | RN003 | Senha mínima 8 chars + letras e números | Implementado |
-| RN004 | Valor, categoria e data obrigatórios; descrição e `dataVencimento` opcionais (apenas despesas) | Parcial (`dataVencimento` não está no modelo ainda) |
+| RN004 | Título, valor, categoria e data obrigatórios; descrição e `dataVencimento` opcionais (apenas despesas) | Parcial (`dataVencimento` não está no modelo ainda; demais campos validados em `add_transaction_page.dart`) |
 | RN005 | Proibir valores negativos/zerados | Implementado (validação em `add_transaction_page.dart`) |
 | RN006 | Exclusão definitiva de conta | **Pendente** |
 | RN007 | Notificação 1 dia antes e no dia do vencimento | **Pendente** |
@@ -178,13 +182,12 @@ lib/
 
 ## Débitos Técnicos Conhecidos
 
-1. **Testes parciais** — apenas `limite_model_test.dart` e `transaction_model_test.dart` + testes unitários de `profile_synthesis_utils`. Sem testes de widget ou integração.
+1. **Testes parciais** — `limite_model_test.dart`, `transaction_model_test.dart`, `profile_synthesis_utils_test.dart`, `transaction_repository_contract_test.dart` e 5 testes de widget para `TransactionTile`. Sem testes de widget para páginas com Firebase (repositórios instanciados internamente).
 2. **Acessibilidade ausente** — sem `Semantics` (RNF002).
 3. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, aceitável no escopo do TCC.
-4. **Seletor de mês em `transactions_page.dart`** hardcoded com lista estática — não reflete meses reais das transações.
-5. **Unicidade de telefone via collection scan** — `where('phone', isEqualTo: phone)` percorre todos os documentos. Para escala: subcoleção `/phones/{numero}`. Aceitável no escopo do TCC.
-6. **`dataVencimento` ausente em `TransactionModel`** — RF007 prevê data de vencimento em despesas; campo ainda não existe no modelo nem na UI. Ver roadmap no Plano de Sprints.
-7. **Número WhatsApp do widget hardcoded em `main.dart`** — usa sandbox Twilio. Trocar para número de produção antes do lançamento.
+4. **Unicidade de telefone via collection scan** — `where('phone', isEqualTo: phone)` percorre todos os documentos. Para escala: subcoleção `/phones/{numero}`. Aceitável no escopo do TCC.
+5. **`dataVencimento` ausente em `TransactionModel`** — RF007 prevê data de vencimento em despesas; campo ainda não existe no modelo nem na UI. Ver roadmap no Plano de Sprints.
+6. **Número WhatsApp do widget hardcoded em `main.dart`** — usa sandbox Twilio. Trocar para número de produção antes do lançamento.
 
 ---
 
