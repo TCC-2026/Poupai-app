@@ -55,7 +55,7 @@ lib/
 │   │   ├── pages/limites_screen.dart        # Tela de limites: lista + gráfico donut, CRUD, clonagem de mês
 │   │   └── repositories/limites_repository.dart  # Firestore CRUD + stream combinado limites+gastos
 │   ├── transactions/
-│   │   ├── models/transaction_model.dart   # Modelo de transação (com TransactionType enum e campo titulo obrigatório)
+│   │   ├── models/transaction_model.dart   # Modelo de transação (com TransactionType enum, campo titulo obrigatório e dataVencimento opcional — apenas despesas)
 │   │   ├── pages/
 │   │   │   ├── add_transaction_page.dart
 │   │   │   └── transactions_page.dart
@@ -135,7 +135,7 @@ lib/
 | RF010 | Lista de lançamentos com filtros | Implementado |
 | RF011 | Dashboard gráfico | Implementado (`FinancialBarChart` com filtros por período) |
 | RF012 | Exportação XLSX/CSV | **Pendente** |
-| RF013 | Resumos diários via IA | **Pendente** |
+| RF013 | Resumos diários via IA — geração de notícias, curiosidades ou conteúdo educacional financeiro via agente | **Pendente** |
 | RF014 | Busca por período/item | Implementado |
 | RF015 | Categorização automática via IA | **Pendente** |
 | RF016 | Agente IA via WhatsApp | **Pendente** (aba IA Coach é placeholder) |
@@ -143,6 +143,12 @@ lib/
 | RF019 | Indicadores financeiros (Selic, IPCA) | **Pendente** |
 | RF020 | Síntese de dados no perfil | Implementado (`profile_page.dart` + `profile_synthesis_utils.dart`: card com saldo, receitas/despesas, toggle mês/ano, ícone de visibilidade) |
 | RF022 | Vinculação de WhatsApp | Parcial (telefone obrigatório no signup; sem validação de formato real nem integração Twilio) |
+| RF023 | Agente recebe mensagens de texto e identifica intenções | **Pendente** |
+| RF024 | Agente processa mensagens de voz, transcreve e extrai dados | **Pendente** |
+| RF025 | Agente lê comprovantes/notas fiscais via imagem e extrai valores | **Pendente** |
+| RF026 | Usuário solicita resumos de gastos e projeções via chat | **Pendente** |
+| RF027 | Assistente atua como educador financeiro via WhatsApp | **Pendente** |
+| RF028 | Agente cadastra, edita e exclui receitas/despesas via WhatsApp | **Pendente** |
 
 ## Regras de Negócio — Status
 
@@ -151,7 +157,7 @@ lib/
 | RN001 | Autenticação obrigatória | Implementado |
 | RN002 | E-mail e telefone únicos | Parcial (email pelo Firebase Auth; telefone por query Firestore antes de salvar — sem índice dedicado) |
 | RN003 | Senha mínima 8 chars + letras e números | Implementado |
-| RN004 | Valor, categoria e data obrigatórios | Parcial |
+| RN004 | Valor, categoria e data obrigatórios; descrição e dataVencimento são opcionais (apenas despesas) | Parcial (dataVencimento não está no modelo ainda) |
 | RN005 | Proibir valores negativos/zerados | Implementado (validação em `add_transaction_page.dart`) |
 | RN006 | Exclusão definitiva de conta | **Pendente** |
 | RN007 | Notificação 1 dia antes e no dia do vencimento | **Pendente** |
@@ -176,8 +182,22 @@ lib/
 
 ## Plano de Sprints
 
-Detalhado em [`docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md`](docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md).  
-**Deadline:** 9 de junho de 2026 — 6 sprints semanais (28 abr – 8 jun).
+Detalhado em [`docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md`](docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md).
+
+- **Junho de 2026** — apresentação **intermediária** (qualificação). MVP funcional com os RFs de maior prioridade.
+- **Dezembro de 2026** — apresentação **final** com projeto completo, dados reais e integração com agente WhatsApp.
+
+### Roadmap de `dataVencimento` (despesas com vencimento)
+
+**Até junho:**
+- Adicionar campo `dataVencimento` (opcional) em `TransactionModel` e na UI de criação de despesa.
+- Seção "Contas a Pagar" — lista de despesas com vencimento futuro ordenadas por data, com toggle **Pendente / Paga**.
+- Chip "Vence em breve" no `FinancialHeader` exibindo quantas contas vencem nos próximos 7 dias. Clicar filtra a lista.
+- Habilita RF017/RN007 (notificação de vencimento).
+
+**Até dezembro:**
+- **Projeção de saldo futuro** — `saldo atual − soma das despesas Pendentes com vencimento nos próximos X dias`. Exibido no dashboard como saldo projetado a 7 e 30 dias, com gráfico de linha do tempo.
+- Integração com agente WhatsApp (RF026) — agente responde "quanto vou ter no fim do mês?" usando a mesma lógica de projeção.
 
 ---
 
@@ -186,6 +206,8 @@ Detalhado em [`docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md`](
 - **Node.js + PostgreSQL** — backend para o agente WhatsApp
 - **Gemini API** — IA para coach, categorização e resumos
 - **Twilio** — integração WhatsApp
+- **Heroku** — hospedagem do backend Node.js
+- **Vertex AI** — plataforma para comunicação com Gemini com retenção zero de dados (relevante para conformidade com LGPD)
 
 <!-- code-review-graph MCP tools -->
 ## MCP Tools: code-review-graph
