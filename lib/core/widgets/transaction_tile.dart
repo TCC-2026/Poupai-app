@@ -27,8 +27,6 @@ class TransactionTile extends StatefulWidget {
 
 class _TransactionTileState extends State<TransactionTile>
     with SingleTickerProviderStateMixin {
-  // ignore: unused_field
-  static const double _buttonWidth = 72.0;
   static const double _maxOffset = -144.0;
   static const double _snapThreshold = -72.0;
 
@@ -50,7 +48,7 @@ class _TransactionTileState extends State<TransactionTile>
         }
       });
 
-    if (widget.peek) {
+    if (widget.peek && _swipeEnabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _runPeek());
     }
   }
@@ -59,7 +57,7 @@ class _TransactionTileState extends State<TransactionTile>
   void didUpdateWidget(TransactionTile oldWidget) {
     super.didUpdateWidget(oldWidget);
     // peek pode mudar de false → true quando SharedPreferences carrega async
-    if (widget.peek && !oldWidget.peek) {
+    if (widget.peek && !oldWidget.peek && _swipeEnabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _runPeek());
     }
   }
@@ -125,7 +123,7 @@ class _TransactionTileState extends State<TransactionTile>
     return GestureDetector(
       onPanUpdate: _onPanUpdate,
       onPanEnd: _onPanEnd,
-      onTap: _offsetX != 0 ? _close : null,
+      onTap: _offsetX.abs() > 0.5 ? _close : null,
       child: Stack(
         children: [
           // Botões fixos atrás
@@ -135,7 +133,7 @@ class _TransactionTileState extends State<TransactionTile>
               children: [
                 if (widget.onEdit != null)
                   _SwipeActionButton(
-                    color: const Color(0xFF448AFF),
+                    color: AppColors.actionEdit,
                     icon: Icons.edit_outlined,
                     label: 'Editar',
                     onTap: () {
