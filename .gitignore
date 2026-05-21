@@ -8,7 +8,6 @@
 .history
 /conteudo/
 /layout/
-/docs/
 
 # Plataformas não utilizadas (projeto mobile-only)
 /linux/
