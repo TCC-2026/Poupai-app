@@ -17,8 +17,22 @@ class _FakeRepo implements ITransactionRepository {
 }
 
 void main() {
-  test('ITransactionRepository expõe updateTransaction e deleteTransaction', () {
-    final repo = _FakeRepo();
-    expect(repo, isA<ITransactionRepository>());
+  final tx = TransactionModel(
+    id: 'test-id',
+    titulo: 'Teste',
+    value: 1.0,
+    date: DateTime(2026, 5, 21),
+    category: 'Outros',
+    type: TransactionType.expense,
+  );
+
+  test('updateTransaction é chamável via ITransactionRepository', () async {
+    final ITransactionRepository repo = _FakeRepo();
+    await expectLater(repo.updateTransaction('test-id', tx), completes);
+  });
+
+  test('deleteTransaction é chamável via ITransactionRepository', () async {
+    final ITransactionRepository repo = _FakeRepo();
+    await expectLater(repo.deleteTransaction('test-id'), completes);
   });
 }
