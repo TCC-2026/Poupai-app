@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/transaction_tile.dart';
@@ -6,6 +7,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/constants/app_categories.dart';
 import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
+import 'add_transaction_page.dart';
 
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key});
@@ -24,6 +26,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
   String? _selectedMonth;
   final Set<String> _activeFilters = {};
 
+  bool _swipeHintShown = true;
+
+  static const _hintKey = 'extratos_swipe_hint_shown';
+
   final List<String> _filterOptions = [
     'Todos',
     'Receitas',
@@ -31,6 +37,21 @@ class _TransactionsPageState extends State<TransactionsPage> {
     ...AppCategories.incomeCategories.keys,
     ...AppCategories.expenseCategories.keys,
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSwipeHint();
+  }
+
+  Future<void> _loadSwipeHint() async {
+    final prefs = await SharedPreferences.getInstance();
+    final shown = prefs.getBool(_hintKey) ?? false;
+    if (!shown) {
+      setState(() => _swipeHintShown = false);
+      await prefs.setBool(_hintKey, true);
+    }
+  }
 
   @override
   void dispose() {
@@ -106,6 +127,35 @@ class _TransactionsPageState extends State<TransactionsPage> {
         }
       }
     });
+  }
+
+  Future<void> _confirmDelete(
+      BuildContext context, TransactionModel tx) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Excluir transação'),
+        content:
+            const Text('Tem certeza? Esta ação não pode ser desfeita.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.negative,
+            ),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await _repository.deleteTransaction(tx.id);
+    }
   }
 
   @override
@@ -376,6 +426,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       groups.putIfAbsent(dateStr, () => []).add(tx);
     }
 
+    bool isFirst = true;
     final slivers = <Widget>[];
     groups.forEach((date, txs) {
       slivers.add(
@@ -395,15 +446,31 @@ class _TransactionsPageState extends State<TransactionsPage> {
           ),
         ),
       );
+
+      final List<Widget> tiles = [];
+      for (var i = 0; i < txs.length; i++) {
+        final tx = txs[i];
+        final shouldPeek = isFirst && i == 0 && !_swipeHintShown;
+        tiles.add(TransactionTile(
+          key: ValueKey(tx.id),
+          transaction: tx,
+          peek: shouldPeek,
+          onEdit: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AddTransactionPage(transaction: tx),
+            ),
+          ),
+          onDelete: () => _confirmDelete(context, tx),
+        ));
+        if (isFirst && i == 0) isFirst = false;
+      }
+
       slivers.add(
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) =>
-                  TransactionTile(transaction: txs[index]),
-              childCount: txs.length,
-            ),
+            delegate: SliverChildListDelegate(tiles),
           ),
         ),
       );
