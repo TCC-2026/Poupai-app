@@ -10,7 +10,9 @@ import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
 
 class AddTransactionPage extends StatefulWidget {
-  const AddTransactionPage({super.key});
+  final TransactionModel? transaction;
+
+  const AddTransactionPage({super.key, this.transaction});
 
   @override
   State<AddTransactionPage> createState() => _AddTransactionPageState();
@@ -20,21 +22,44 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   final _formKey = GlobalKey<FormState>();
   final _repository = TransactionRepository();
 
-  TransactionType _type = TransactionType.expense;
-  final _valueController = TextEditingController(text: '0,00');
-  final _titleController = TextEditingController();
-  final _descriptionController = TextEditingController();
+  bool get _isEditing => widget.transaction != null;
+
+  late TransactionType _type;
+  late final TextEditingController _valueController;
+  late final TextEditingController _titleController;
+  late final TextEditingController _descriptionController;
   late TextEditingController _dateController;
-  DateTime _selectedDate = DateTime.now();
-  String _selectedCategory = AppCategories.expenseCategories.keys.first;
+  late DateTime _selectedDate;
+  late String _selectedCategory;
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    _dateController = TextEditingController(
-      text: '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
-    );
+    if (_isEditing) {
+      final tx = widget.transaction!;
+      _type = tx.type;
+      _valueController = TextEditingController(
+        text: tx.value.toStringAsFixed(2).replaceAll('.', ','),
+      );
+      _titleController = TextEditingController(text: tx.titulo);
+      _descriptionController = TextEditingController(text: tx.description);
+      _selectedDate = tx.date;
+      _dateController = TextEditingController(
+        text: '${tx.date.day}/${tx.date.month}/${tx.date.year}',
+      );
+      _selectedCategory = tx.category;
+    } else {
+      _type = TransactionType.expense;
+      _valueController = TextEditingController(text: '0,00');
+      _titleController = TextEditingController();
+      _descriptionController = TextEditingController();
+      _selectedDate = DateTime.now();
+      _dateController = TextEditingController(
+        text: '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+      );
+      _selectedCategory = AppCategories.expenseCategories.keys.first;
+    }
   }
 
   @override
@@ -58,7 +83,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       if (value <= 0) return;
 
       final transaction = TransactionModel(
-        id: '',
+        id: _isEditing ? widget.transaction!.id : '',
         titulo: _titleController.text.trim(),
         value: value,
         date: _selectedDate,
@@ -67,7 +92,12 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
         type: _type,
       );
 
-      await _repository.addTransaction(transaction);
+      if (_isEditing) {
+        await _repository.updateTransaction(widget.transaction!.id, transaction);
+      } else {
+        await _repository.addTransaction(transaction);
+      }
+
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -97,7 +127,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
         elevation: 0,
         leading: const Center(child: AppBackButton()),
         title: Text(
-          'Nova Transação',
+          _isEditing ? 'Editar Transação' : 'Nova Transação',
           style: TextStyle(
               color: theme.colorScheme.onSurface,
               fontWeight: FontWeight.bold,
@@ -112,43 +142,49 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
           child: Column(
             children: [
               /// TOGGLE TIPO
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.cardDark : AppColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _typeToggleButton(
-                        context,
-                        label: 'Despesa',
-                        icon: Icons.trending_down,
-                        isSelected: _type == TransactionType.expense,
-                        activeColor: AppColors.negative,
-                        onTap: () => setState(() {
-                          _type = TransactionType.expense;
-                          _selectedCategory =
-                              AppCategories.expenseCategories.keys.first;
-                        }),
-                      ),
+              IgnorePointer(
+                ignoring: _isEditing,
+                child: Opacity(
+                  opacity: _isEditing ? 0.45 : 1.0,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.cardDark : AppColors.surfaceLight,
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    Expanded(
-                      child: _typeToggleButton(
-                        context,
-                        label: 'Receita',
-                        icon: Icons.paid,
-                        isSelected: _type == TransactionType.income,
-                        activeColor: AppColors.positive,
-                        onTap: () => setState(() {
-                          _type = TransactionType.income;
-                          _selectedCategory =
-                              AppCategories.incomeCategories.keys.first;
-                        }),
-                      ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _typeToggleButton(
+                            context,
+                            label: 'Despesa',
+                            icon: Icons.trending_down,
+                            isSelected: _type == TransactionType.expense,
+                            activeColor: AppColors.negative,
+                            onTap: () => setState(() {
+                              _type = TransactionType.expense;
+                              _selectedCategory =
+                                  AppCategories.expenseCategories.keys.first;
+                            }),
+                          ),
+                        ),
+                        Expanded(
+                          child: _typeToggleButton(
+                            context,
+                            label: 'Receita',
+                            icon: Icons.paid,
+                            isSelected: _type == TransactionType.income,
+                            activeColor: AppColors.positive,
+                            onTap: () => setState(() {
+                              _type = TransactionType.income;
+                              _selectedCategory =
+                                  AppCategories.incomeCategories.keys.first;
+                            }),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
 
@@ -256,17 +292,17 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
               const SizedBox(height: 30),
 
-              /// CATEGORIA
+              /// CATEGORIA — grid 4 colunas
               _fieldLabel(context, 'CATEGORIA'),
               const SizedBox(height: 15),
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 1,
+                  crossAxisCount: 4,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 0.85,
                 ),
                 itemCount: categories.length,
                 itemBuilder: (context, index) {
@@ -293,15 +329,16 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                               color: isSelected
                                   ? themeColor
                                   : (isDark ? Colors.white54 : Colors.black54),
-                              size: 28),
-                          const SizedBox(height: 8),
+                              size: 22),
+                          const SizedBox(height: 4),
                           Text(
                             categoryName,
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               color: isSelected
                                   ? themeColor
                                   : (isDark ? Colors.white54 : Colors.black54),
-                              fontSize: 10,
+                              fontSize: 9,
                             ),
                           ),
                         ],
@@ -326,7 +363,9 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
               /// SALVAR
               AppButton(
-                label: _isSaving ? 'Salvando...' : 'Salvar Transação',
+                label: _isSaving
+                    ? 'Salvando...'
+                    : (_isEditing ? 'Salvar Alterações' : 'Salvar Transação'),
                 icon: Icons.check,
                 onPressed: _isSaving ? null : _save,
                 backgroundColor: themeColor,
