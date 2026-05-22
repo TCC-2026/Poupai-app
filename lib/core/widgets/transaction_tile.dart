@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
-import 'app_card.dart';
 import '../../features/transactions/models/transaction_model.dart';
 import '../utils/currency_formatter.dart';
 import '../constants/app_categories.dart';
@@ -56,7 +55,6 @@ class _TransactionTileState extends State<TransactionTile>
   @override
   void didUpdateWidget(TransactionTile oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // peek pode mudar de false → true quando SharedPreferences carrega async
     if (widget.peek && !oldWidget.peek && _swipeEnabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _runPeek());
     }
@@ -76,21 +74,16 @@ class _TransactionTileState extends State<TransactionTile>
     _animController.stop();
     _animController.duration = duration;
     _currentAnim = Tween<double>(begin: _offsetX, end: target).animate(
-      CurvedAnimation(
-        parent: _animController,
-        curve: curve,
-      ),
+      CurvedAnimation(parent: _animController, curve: curve),
     );
     _animController.forward(from: 0);
   }
 
   Future<void> _runPeek() async {
     if (!mounted) return;
-    // desliza -50px em 400ms, aguarda 600ms e volta em 300ms
     _animateTo(-50.0,
         duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
-    await Future.delayed(
-        const Duration(milliseconds: 1000)); // 400ms anim + 600ms hold
+    await Future.delayed(const Duration(milliseconds: 1000));
     if (!mounted) return;
     _animateTo(0.0,
         duration: const Duration(milliseconds: 300), curve: Curves.easeIn);
@@ -154,7 +147,7 @@ class _TransactionTileState extends State<TransactionTile>
               ],
             ),
           ),
-          // Tile deslizante
+          // Tile deslizante (fundo opaco cobre os botões enquanto não há swipe)
           Transform.translate(
             offset: Offset(_offsetX, 0),
             child: _buildTileContent(context),
@@ -169,96 +162,124 @@ class _TransactionTileState extends State<TransactionTile>
     final isDark = theme.brightness == Brightness.dark;
     final isIncome = widget.transaction.type == TransactionType.income;
     final color = isIncome ? AppColors.positive : AppColors.negative;
+    final dividerColor = isDark ? Colors.white10 : Colors.black12;
 
     if (widget.isCompact) {
-      return AppCard(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        color: theme.colorScheme.surface,
-        child: Row(
+      return ColoredBox(
+        color: theme.scaffoldBackgroundColor,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              AppCategories.allCategories[widget.transaction.category] ??
-                  Icons.category,
-              color: color,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                widget.transaction.titulo.isNotEmpty
-                    ? widget.transaction.titulo
-                    : widget.transaction.category,
-                style: TextStyle(color: theme.colorScheme.onSurface),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      AppCategories.allCategories[widget.transaction.category] ??
+                          Icons.category,
+                      color: color,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.transaction.titulo.isNotEmpty
+                          ? widget.transaction.titulo
+                          : widget.transaction.category,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurface,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    "${isIncome ? '+' : '-'} ${CurrencyFormatter.format(widget.transaction.value)}",
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                ],
               ),
             ),
-            Text(
-              "${isIncome ? '+' : '-'} ${CurrencyFormatter.format(widget.transaction.value)}",
-              style: TextStyle(color: color),
-            ),
+            Divider(height: 1, thickness: 0.5, color: dividerColor),
           ],
         ),
       );
     }
 
-    return AppCard(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      borderRadius: 16,
-      color: theme.colorScheme.surface,
-      child: Row(
+    return ColoredBox(
+      color: theme.scaffoldBackgroundColor,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: theme.scaffoldBackgroundColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              AppCategories.allCategories[widget.transaction.category] ??
-                  Icons.category,
-              color: isDark ? Colors.orangeAccent : Colors.deepOrange,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 15),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
               children: [
-                Text(
-                  widget.transaction.titulo.isNotEmpty
-                      ? widget.transaction.titulo
-                      : widget.transaction.category,
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 4),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  width: 46,
+                  height: 46,
                   decoration: BoxDecoration(
-                    color: theme.scaffoldBackgroundColor,
-                    borderRadius: BorderRadius.circular(6),
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text(
-                    widget.transaction.category,
-                    style: TextStyle(
-                      color: isDark ? Colors.white38 : Colors.black38,
-                      fontSize: 10,
-                    ),
+                  child: Icon(
+                    AppCategories.allCategories[widget.transaction.category] ??
+                        Icons.category,
+                    color: color,
+                    size: 22,
                   ),
                 ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.transaction.titulo.isNotEmpty
+                            ? widget.transaction.titulo
+                            : widget.transaction.category,
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        widget.transaction.category,
+                        style: TextStyle(
+                          color: isDark ? Colors.white38 : Colors.black38,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  "${isIncome ? '+' : '-'} ${CurrencyFormatter.format(widget.transaction.value)}",
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(width: 4),
               ],
             ),
           ),
-          Text(
-            "${isIncome ? '+' : '-'} ${CurrencyFormatter.format(widget.transaction.value)}",
-            style: TextStyle(
-                color: color, fontWeight: FontWeight.bold, fontSize: 16),
-          ),
+          Divider(height: 1, thickness: 0.5, color: dividerColor),
         ],
       ),
     );
