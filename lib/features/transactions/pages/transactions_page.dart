@@ -89,7 +89,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
     if (_searchQuery.isNotEmpty) {
       filtered = filtered
-          .where((t) => t.titulo.toLowerCase().contains(_searchQuery))
+          .where((t) => t.title.toLowerCase().contains(_searchQuery))
           .toList();
     }
 
@@ -477,11 +477,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
       if (isFirst && tiles.isNotEmpty) isFirst = false;
 
       slivers.add(
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          sliver: SliverList(
-            delegate: SliverChildListDelegate(tiles),
-          ),
+        SliverList(
+          delegate: SliverChildListDelegate(tiles),
         ),
       );
     });

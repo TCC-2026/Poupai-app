@@ -9,7 +9,7 @@ TransactionModel _tx({
 }) =>
     TransactionModel(
       id: 'test',
-      titulo: 'Teste',
+      title: 'Teste',
       value: value,
       date: date,
       category: 'Outros',

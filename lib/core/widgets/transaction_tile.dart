@@ -171,7 +171,7 @@ class _TransactionTileState extends State<TransactionTile>
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
               child: Row(
                 children: [
                   Container(
@@ -191,8 +191,8 @@ class _TransactionTileState extends State<TransactionTile>
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      widget.transaction.titulo.isNotEmpty
-                          ? widget.transaction.titulo
+                      widget.transaction.title.isNotEmpty
+                          ? widget.transaction.title
                           : widget.transaction.category,
                       style: TextStyle(
                         color: theme.colorScheme.onSurface,
@@ -224,7 +224,7 @@ class _TransactionTileState extends State<TransactionTile>
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
             child: Row(
               children: [
                 Container(
@@ -247,8 +247,8 @@ class _TransactionTileState extends State<TransactionTile>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.transaction.titulo.isNotEmpty
-                            ? widget.transaction.titulo
+                        widget.transaction.title.isNotEmpty
+                            ? widget.transaction.title
                             : widget.transaction.category,
                         style: TextStyle(
                           color: theme.colorScheme.onSurface,

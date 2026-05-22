@@ -6,7 +6,7 @@ void main() {
   final baseDateIso = baseDate.toIso8601String();
 
   Map<String, dynamic> validMap({
-    String titulo = 'Mercado',
+    String title = 'Mercado',
     double value = 150.0,
     String? date,
     String category = 'Alimentação',
@@ -14,7 +14,7 @@ void main() {
     String type = 'expense',
   }) =>
       {
-        'titulo': titulo,
+        'title': title,
         'value': value,
         'date': date ?? baseDateIso,
         'category': category,
@@ -27,7 +27,7 @@ void main() {
       final model = TransactionModel.fromMap(validMap(), 'id-1');
 
       expect(model.id, equals('id-1'));
-      expect(model.titulo, equals('Mercado'));
+      expect(model.title, equals('Mercado'));
       expect(model.value, equals(150.0));
       expect(model.date, equals(baseDate));
       expect(model.category, equals('Alimentação'));
@@ -35,17 +35,23 @@ void main() {
       expect(model.type, equals(TransactionType.expense));
     });
 
-    test('titulo nulo usa fallback vazio', () {
-      final map = validMap()..remove('titulo');
+    test('title nulo usa fallback vazio', () {
+      final map = validMap()..remove('title');
       final model = TransactionModel.fromMap(map, 'id-2');
-      expect(model.titulo, equals(''));
+      expect(model.title, equals(''));
     });
 
-    test('titulo null no map usa fallback vazio', () {
+    test('title null no map usa fallback vazio', () {
       final map = validMap();
-      map['titulo'] = null;
+      map['title'] = null;
       final model = TransactionModel.fromMap(map, 'id-3');
-      expect(model.titulo, equals(''));
+      expect(model.title, equals(''));
+    });
+
+    test('fallback lê campo legado "titulo" de documentos antigos', () {
+      final map = {'titulo': 'Legado', 'value': 10.0, 'date': baseDateIso, 'category': 'Outros', 'description': '', 'type': 'expense'};
+      final model = TransactionModel.fromMap(map, 'id-legacy');
+      expect(model.title, equals('Legado'));
     });
 
     test('category nulo usa fallback vazio', () {
@@ -99,7 +105,7 @@ void main() {
 
   group('TransactionModel.toMap', () {
     TransactionModel buildModel({
-      String titulo = 'Salário',
+      String title = 'Salário',
       double value = 5000.0,
       String category = 'Salário',
       String description = '',
@@ -107,7 +113,7 @@ void main() {
     }) =>
         TransactionModel(
           id: 'id-local',
-          titulo: titulo,
+          title: title,
           value: value,
           date: baseDate,
           category: category,
@@ -118,7 +124,7 @@ void main() {
     test('serializa todos os campos obrigatórios', () {
       final map = buildModel().toMap();
 
-      expect(map.containsKey('titulo'), isTrue);
+      expect(map.containsKey('title'), isTrue);
       expect(map.containsKey('value'), isTrue);
       expect(map.containsKey('date'), isTrue);
       expect(map.containsKey('category'), isTrue);
@@ -131,9 +137,9 @@ void main() {
       expect(map.containsKey('id'), isFalse);
     });
 
-    test('titulo é serializado corretamente', () {
-      final map = buildModel(titulo: 'Freelance').toMap();
-      expect(map['titulo'], equals('Freelance'));
+    test('title é serializado corretamente', () {
+      final map = buildModel(title: 'Freelance').toMap();
+      expect(map['title'], equals('Freelance'));
     });
 
     test('type income é serializado como "income"', () {
@@ -161,7 +167,7 @@ void main() {
     test('dados preservados após serialização e desserialização', () {
       final original = TransactionModel(
         id: 'rtrip-1',
-        titulo: 'Conta de luz',
+        title: 'Conta de luz',
         value: 87.50,
         date: baseDate,
         category: 'Moradia',
@@ -172,7 +178,7 @@ void main() {
       final map = original.toMap();
       final restored = TransactionModel.fromMap(map, 'rtrip-1');
 
-      expect(restored.titulo, equals(original.titulo));
+      expect(restored.title, equals(original.title));
       expect(restored.value, equals(original.value));
       expect(restored.date, equals(original.date));
       expect(restored.category, equals(original.category));
@@ -185,7 +191,7 @@ void main() {
     test('description tem valor padrão vazio quando omitida', () {
       final model = TransactionModel(
         id: 'c-1',
-        titulo: 'Teste',
+        title: 'Teste',
         value: 10.0,
         date: baseDate,
         category: 'Outros',

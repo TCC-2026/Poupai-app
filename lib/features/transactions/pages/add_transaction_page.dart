@@ -42,7 +42,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       _valueController = TextEditingController(
         text: tx.value.toStringAsFixed(2).replaceAll('.', ','),
       );
-      _titleController = TextEditingController(text: tx.titulo);
+      _titleController = TextEditingController(text: tx.title);
       _descriptionController = TextEditingController(text: tx.description);
       _selectedDate = tx.date;
       _dateController = TextEditingController(
@@ -84,7 +84,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
       final transaction = TransactionModel(
         id: _isEditing ? widget.transaction!.id : '',
-        titulo: _titleController.text.trim(),
+        title: _titleController.text.trim(),
         value: value,
         date: _selectedDate,
         category: _selectedCategory,

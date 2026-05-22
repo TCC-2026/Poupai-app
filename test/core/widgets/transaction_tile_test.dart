@@ -5,7 +5,7 @@ import 'package:poupai/features/transactions/models/transaction_model.dart';
 
 final _tx = TransactionModel(
   id: 'tx-1',
-  titulo: 'Mercado',
+  title: 'Mercado',
   value: 180.0,
   date: DateTime(2026, 5, 21),
   category: 'Alimentação',

@@ -19,7 +19,7 @@ class _FakeRepo implements ITransactionRepository {
 void main() {
   final tx = TransactionModel(
     id: 'test-id',
-    titulo: 'Teste',
+    title: 'Teste',
     value: 1.0,
     date: DateTime(2026, 5, 21),
     category: 'Outros',
