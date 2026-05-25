@@ -22,7 +22,7 @@ class AppColors {
   static const Color primary = Color(0xFF00E676);
   static const Color positive = Color(0xFF00E676);
   static const Color negative = Color(0xFFFF4D6D);
-  static const Color actionEdit = Color(0xFF448AFF);
+  static const Color actionEdit = Color(0xFFFF9800);
 
   // Getters para retrocompatibilidade
   static Color get bg => bgDark;

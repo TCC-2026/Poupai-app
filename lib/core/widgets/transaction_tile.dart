@@ -26,14 +26,16 @@ class TransactionTile extends StatefulWidget {
 
 class _TransactionTileState extends State<TransactionTile>
     with SingleTickerProviderStateMixin {
-  static const double _maxOffset = -144.0;
-  static const double _snapThreshold = -72.0;
+  static const double _maxOffset = 120.0;
+  static const double _snapThreshold = 70.0;
 
   late final AnimationController _animController;
   Animation<double>? _currentAnim;
   double _offsetX = 0.0;
 
   bool get _swipeEnabled => widget.onEdit != null || widget.onDelete != null;
+  bool get _editEnabled => widget.onEdit != null;
+  bool get _deleteEnabled => widget.onDelete != null;
 
   @override
   void initState() {
@@ -91,15 +93,22 @@ class _TransactionTileState extends State<TransactionTile>
 
   void _onPanUpdate(DragUpdateDetails details) {
     if (!_swipeEnabled) return;
+    final minBound = _editEnabled ? -_maxOffset : 0.0;
+    final maxBound = _deleteEnabled ? _maxOffset : 0.0;
     setState(() {
-      _offsetX = (_offsetX + details.delta.dx).clamp(_maxOffset, 0.0);
+      _offsetX = (_offsetX + details.delta.dx).clamp(minBound, maxBound);
     });
   }
 
   void _onPanEnd(DragEndDetails details) {
     if (!_swipeEnabled) return;
-    if (_offsetX < _snapThreshold) {
-      _animateTo(_maxOffset);
+
+    if (_offsetX < -_snapThreshold && _editEnabled) {
+      _close();
+      widget.onEdit!();
+    } else if (_offsetX > _snapThreshold && _deleteEnabled) {
+      _close();
+      widget.onDelete!();
     } else {
       _close();
     }
@@ -119,35 +128,9 @@ class _TransactionTileState extends State<TransactionTile>
       onTap: _offsetX.abs() > 0.5 ? _close : null,
       child: Stack(
         children: [
-          // Botões fixos atrás
           Positioned.fill(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (widget.onEdit != null)
-                  _SwipeActionButton(
-                    color: AppColors.actionEdit,
-                    icon: Icons.edit_outlined,
-                    label: 'Editar',
-                    onTap: () {
-                      _close();
-                      widget.onEdit!();
-                    },
-                  ),
-                if (widget.onDelete != null)
-                  _SwipeActionButton(
-                    color: AppColors.negative,
-                    icon: Icons.delete_outline,
-                    label: 'Excluir',
-                    onTap: () {
-                      _close();
-                      widget.onDelete!();
-                    },
-                  ),
-              ],
-            ),
+            child: _buildActionBackground(),
           ),
-          // Tile deslizante (fundo opaco cobre os botões enquanto não há swipe)
           Transform.translate(
             offset: Offset(_offsetX, 0),
             child: _buildTileContent(context),
@@ -155,6 +138,54 @@ class _TransactionTileState extends State<TransactionTile>
         ],
       ),
     );
+  }
+
+  Widget _buildActionBackground() {
+    if (_offsetX < 0 && _editEnabled) {
+      return Container(
+        color: AppColors.actionEdit,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.edit_outlined, color: Colors.white, size: 22),
+            SizedBox(height: 4),
+            Text(
+              'Editar',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    if (_offsetX > 0 && _deleteEnabled) {
+      return Container(
+        color: AppColors.negative,
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 24),
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.delete_outline, color: Colors.white, size: 22),
+            SizedBox(height: 4),
+            Text(
+              'Excluir',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return const SizedBox.shrink();
   }
 
   Widget _buildTileContent(BuildContext context) {
@@ -281,46 +312,6 @@ class _TransactionTileState extends State<TransactionTile>
           ),
           Divider(height: 1, thickness: 0.5, color: dividerColor),
         ],
-      ),
-    );
-  }
-}
-
-class _SwipeActionButton extends StatelessWidget {
-  final Color color;
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _SwipeActionButton({
-    required this.color,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 72,
-        color: color,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: Colors.white, size: 22),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
