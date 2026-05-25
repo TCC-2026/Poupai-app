@@ -9,6 +9,8 @@ import '../../transactions/pages/transactions_page.dart';
 import '../../transactions/pages/add_transaction_page.dart';
 import '../../profile/pages/profile_page.dart';
 import '../../limits/pages/limites_screen.dart';
+import '../../limits/controllers/limit_notification_controller.dart';
+import '../../limits/repositories/limites_repository.dart';
 import '../widgets/financial_header.dart';
 import '../widgets/recent_transactions_section.dart';
 
@@ -22,6 +24,7 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   int _currentIndex = 0;
   final authRepository = AuthRepository();
+  final notificationController = LimitNotificationController();
 
   final GlobalKey<LimitesScreenState> _limitesKey = GlobalKey();
   bool _isLimitesChartView = false;
@@ -34,7 +37,11 @@ class _DashboardPageState extends State<DashboardPage> {
     final user = authRepository.currentUser;
 
     _pages = [
-      _HomeContent(user: user),
+      _HomeContent(
+        user: user,
+        notificationController: notificationController,
+        onNotificationTap: _onNotificationTapped,
+      ),
       const TransactionsPage(),
       LimitesScreen(
         key: _limitesKey,
@@ -49,6 +56,18 @@ class _DashboardPageState extends State<DashboardPage> {
       const Center(child: Text("IA Coach")),
       const ProfilePage(),
     ];
+  }
+
+  void _onNotificationTapped(String limiteId) {
+    // Muda para a aba de limites (index 2)
+    setState(() {
+      _currentIndex = 2;
+    });
+    
+    // Destaca o limite após a mudança de aba
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _limitesKey.currentState?.destacarLimite(limiteId);
+    });
   }
 
   @override
@@ -138,46 +157,75 @@ class _DashboardPageState extends State<DashboardPage> {
 
 class _HomeContent extends StatelessWidget {
   final User? user;
+  final LimitNotificationController notificationController;
+  final Function(String) onNotificationTap;
 
-  _HomeContent({required this.user});
+  _HomeContent({
+    required this.user,
+    required this.notificationController,
+    required this.onNotificationTap,
+  });
 
   final _transactionRepository = TransactionRepository();
+  final _limitesRepository = LimitesRepository();
 
   @override
   Widget build(BuildContext context) {
+    // Escutamos ambos os streams para garantir reatividade total
     return StreamBuilder<List<TransactionModel>>(
       stream: _transactionRepository.getCombinedTransactions(),
-      builder: (context, snapshot) {
-        final transactions = snapshot.data ?? [];
-        final balance = transactions.fold<double>(
-          0,
-          (sum, tx) => tx.type == TransactionType.income ? sum + tx.value : sum - tx.value,
-        );
+      builder: (context, txSnapshot) {
+        final transactions = txSnapshot.data ?? [];
+        
+        return StreamBuilder<List<LimiteComGasto>>(
+          stream: _limitesRepository.getLimitesComGasto(),
+          builder: (context, limitSnapshot) {
+            final limitesComGasto = limitSnapshot.data ?? [];
+            
+            // Dispara o check de capacidade caso existam limites e transações
+            if (limitesComGasto.isNotEmpty && transactions.isNotEmpty) {
+              final limites = limitesComGasto.map((l) => l.limite).toList();
+              notificationController.checkLimitsCapacity(limites, transactions);
+            }
 
-        final now = DateTime.now();
-        final income = transactions
-            .where((tx) => tx.type == TransactionType.income && tx.date.year == now.year && tx.date.month == now.month)
-            .fold<double>(0, (sum, tx) => sum + tx.value);
-        final expenses = transactions
-            .where((tx) => tx.type == TransactionType.expense && tx.date.year == now.year && tx.date.month == now.month)
-            .fold<double>(0, (sum, tx) => sum + tx.value);
+            final balance = transactions.fold<double>(
+              0,
+              (sum, tx) => tx.type == TransactionType.income ? sum + tx.value : sum - tx.value,
+            );
 
-        return SingleChildScrollView(
-          child: Column(
-            children: [
-              FinancialHeader(
-                user: user,
-                receitas: income,
-                despesas: expenses,
-                saldoTotal: balance,
+            final now = DateTime.now();
+            final income = transactions
+                .where((tx) => tx.type == TransactionType.income && tx.date.year == now.year && tx.date.month == now.month)
+                .fold<double>(0, (sum, tx) => sum + tx.value);
+            final expenses = transactions
+                .where((tx) => tx.type == TransactionType.expense && tx.date.year == now.year && tx.date.month == now.month)
+                .fold<double>(0, (sum, tx) => sum + tx.value);
+
+            // Só mostra loading se ainda estiver carregando as transações iniciais
+            if (txSnapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            return SingleChildScrollView(
+              child: Column(
+                children: [
+                  FinancialHeader(
+                    user: user,
+                    receitas: income,
+                    despesas: expenses,
+                    saldoTotal: balance,
+                    notificationController: notificationController,
+                    onNotificationTap: onNotificationTap,
+                  ),
+                  const SizedBox(height: 20),
+                  RecentTransactionsSection(
+                    transactions: transactions.take(5).toList(),
+                    allTransactions: transactions,
+                  ),
+                ],
               ),
-              const SizedBox(height: 20),
-              RecentTransactionsSection(
-                transactions: transactions.take(5).toList(),
-                allTransactions: transactions,
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

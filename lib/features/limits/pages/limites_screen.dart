@@ -199,6 +199,25 @@ class LimitesScreenState extends State<LimitesScreen> {
     );
   }
 
+  /// Destaca um limite específico abrindo seu modal de edição.
+  /// Útil para navegação via notificações.
+  void destacarLimite(String limiteId) async {
+    // Busca a lista atual de limites para encontrar o objeto LimiteModel
+    final limitesComGasto = await _repository.getLimitesComGasto(targetMonth: _selectedMonth).first;
+    final item = limitesComGasto.firstWhere((l) => l.limite.id == limiteId);
+    
+    if (mounted) {
+      // Garante que estamos na visão de lista para o modal fazer sentido visualmente
+      if (_isChartView) {
+        setState(() {
+          _isChartView = false;
+        });
+        widget.onViewModeChanged?.call(false);
+      }
+      abrirModalForm(limite: item.limite);
+    }
+  }
+
   void _confirmarExclusao(LimiteModel limite) {
     showDialog(
       context: context,
