@@ -27,6 +27,8 @@ class LimitesScreenState extends State<LimitesScreen> {
 
   String? _highlightedLimiteId;
   Timer? _highlightTimer;
+  final _listScrollController = ScrollController();
+  List<LimiteComGasto> _cachedLimites = [];
 
   // Estado para controle de visualização
   bool _isChartView = false;
@@ -49,6 +51,7 @@ class LimitesScreenState extends State<LimitesScreen> {
   @override
   void dispose() {
     _highlightTimer?.cancel();
+    _listScrollController.dispose();
     _valorController.dispose();
     super.dispose();
   }
@@ -204,27 +207,33 @@ class LimitesScreenState extends State<LimitesScreen> {
     );
   }
 
-  /// Destaca um limite específico abrindo seu modal de edição.
+  /// Destaca um limite específico e rola a lista até ele.
   /// Útil para navegação via notificações.
-  void destacarLimite(String limiteId) async {
-    if (mounted) {
-      setState(() {
-        // Força modo lista
-        _isChartView = false;
-        _highlightedLimiteId = limiteId;
-      });
-      widget.onViewModeChanged?.call(false);
+  void destacarLimite(String limiteId) {
+    if (!mounted) return;
+    setState(() {
+      _isChartView = false;
+      _highlightedLimiteId = limiteId;
+    });
+    widget.onViewModeChanged?.call(false);
 
-      // Cancela timer anterior se houver
-      _highlightTimer?.cancel();
-      
-      // Remove o destaque após 3 segundos
-      _highlightTimer = Timer(const Duration(seconds: 3), () {
-        if (mounted) {
-          setState(() {
-            _highlightedLimiteId = null;
-          });
-        }
+    _highlightTimer?.cancel();
+    _highlightTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _highlightedLimiteId = null);
+    });
+
+    // Rola até o item destacado após o rebuild
+    final index = _cachedLimites.indexWhere((l) => l.limite.id == limiteId);
+    if (index >= 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_listScrollController.hasClients) return;
+        const estimatedItemHeight = 165.0;
+        final targetOffset = index * estimatedItemHeight;
+        _listScrollController.animateTo(
+          targetOffset.clamp(0.0, _listScrollController.position.maxScrollExtent),
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeOut,
+        );
       });
     }
   }
@@ -320,6 +329,7 @@ class LimitesScreenState extends State<LimitesScreen> {
                   return Center(child: Text('Erro: ${snapshot.error}'));
                 }
                 final limites = snapshot.data ?? [];
+                _cachedLimites = limites;
 
                 if (limites.isEmpty) {
                   return _EmptyState(
@@ -337,6 +347,7 @@ class LimitesScreenState extends State<LimitesScreen> {
                           onEdit: abrirModalForm,
                           onDelete: _confirmarExclusao,
                           highlightedId: _highlightedLimiteId,
+                          scrollController: _listScrollController,
                         ),
                 );
               },
@@ -449,12 +460,14 @@ class _LimitsListView extends StatelessWidget {
   final Function({LimiteModel? limite}) onEdit;
   final Function(LimiteModel limite) onDelete;
   final String? highlightedId;
+  final ScrollController? scrollController;
 
   const _LimitsListView({
     required this.limites,
     required this.onEdit,
     required this.onDelete,
     this.highlightedId,
+    this.scrollController,
   });
 
   @override
@@ -462,6 +475,7 @@ class _LimitsListView extends StatelessWidget {
     final theme = Theme.of(context);
 
     return ListView.builder(
+      controller: scrollController,
       padding: const EdgeInsets.all(16),
       itemCount: limites.length,
       itemBuilder: (context, index) {

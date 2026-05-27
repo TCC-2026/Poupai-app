@@ -182,10 +182,13 @@ class _HomeContent extends StatelessWidget {
           builder: (context, limitSnapshot) {
             final limitesComGasto = limitSnapshot.data ?? [];
             
-            // Dispara o check de capacidade caso existam limites e transações
+            // checkLimitsCapacity via addPostFrameCallback para não chamar
+            // notifyListeners() durante a fase de build e evitar o assert do Flutter
             if (limitesComGasto.isNotEmpty && transactions.isNotEmpty) {
               final limites = limitesComGasto.map((l) => l.limite).toList();
-              notificationController.checkLimitsCapacity(limites, transactions);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                notificationController.checkLimitsCapacity(limites, transactions);
+              });
             }
 
             final balance = transactions.fold<double>(
