@@ -104,5 +104,51 @@ void main() {
 
       expect(deleteCalled, isTrue);
     });
+
+    testWidgets('onTap é chamado ao tocar no tile sem swipe aberto',
+        (tester) async {
+      bool tapCalled = false;
+      await tester.pumpWidget(_wrap(
+        SizedBox(
+          width: 400,
+          child: TransactionTile(
+            transaction: _tx,
+            onEdit: () {},
+            onDelete: () {},
+            onTap: () => tapCalled = true,
+          ),
+        ),
+      ));
+
+      await tester.tap(find.text('Mercado'));
+      await tester.pump();
+
+      expect(tapCalled, isTrue);
+    });
+
+    testWidgets('onTap NÃO é chamado quando o swipe está aberto',
+        (tester) async {
+      bool tapCalled = false;
+      await tester.pumpWidget(_wrap(
+        SizedBox(
+          width: 400,
+          child: TransactionTile(
+            transaction: _tx,
+            onEdit: () {},
+            onDelete: () {},
+            onTap: () => tapCalled = true,
+          ),
+        ),
+      ));
+
+      // Abre o swipe sem ultrapassar o threshold de ação
+      await tester.drag(find.text('Mercado'), const Offset(-60, 0));
+      await tester.pump();
+
+      await tester.tap(find.text('Mercado'));
+      await tester.pump();
+
+      expect(tapCalled, isFalse);
+    });
   });
 }

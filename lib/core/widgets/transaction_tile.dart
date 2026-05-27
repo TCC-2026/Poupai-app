@@ -9,6 +9,7 @@ class TransactionTile extends StatefulWidget {
   final bool isCompact;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onTap;
   final bool peek;
 
   const TransactionTile({
@@ -17,6 +18,7 @@ class TransactionTile extends StatefulWidget {
     this.isCompact = false,
     this.onEdit,
     this.onDelete,
+    this.onTap,
     this.peek = false,
   });
 
@@ -125,7 +127,7 @@ class _TransactionTileState extends State<TransactionTile>
     return GestureDetector(
       onPanUpdate: _onPanUpdate,
       onPanEnd: _onPanEnd,
-      onTap: _offsetX.abs() > 0.5 ? _close : null,
+      onTap: _offsetX.abs() > 0.5 ? _close : widget.onTap,
       child: Stack(
         children: [
           Positioned.fill(
