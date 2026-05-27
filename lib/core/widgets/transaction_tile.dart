@@ -70,7 +70,7 @@ class _TransactionTileState extends State<TransactionTile>
     super.dispose();
   }
 
-  void _animateTo(
+  TickerFuture _animateTo(
     double target, {
     Duration duration = const Duration(milliseconds: 300),
     Curve curve = Curves.easeOut,
@@ -80,17 +80,19 @@ class _TransactionTileState extends State<TransactionTile>
     _currentAnim = Tween<double>(begin: _offsetX, end: target).animate(
       CurvedAnimation(parent: _animController, curve: curve),
     );
-    _animController.forward(from: 0);
+    return _animController.forward(from: 0);
   }
 
   Future<void> _runPeek() async {
     if (!mounted) return;
-    _animateTo(-50.0,
-        duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
-    await Future.delayed(const Duration(milliseconds: 1000));
+    await _animateTo(-16.0,
+        duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
     if (!mounted) return;
-    _animateTo(0.0,
-        duration: const Duration(milliseconds: 300), curve: Curves.easeIn);
+    await _animateTo(16.0,
+        duration: const Duration(milliseconds: 260), curve: Curves.easeInOut);
+    if (!mounted) return;
+    await _animateTo(0.0,
+        duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
   }
 
   void _onPanUpdate(DragUpdateDetails details) {

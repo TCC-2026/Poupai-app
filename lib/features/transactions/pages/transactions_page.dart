@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/transaction_tile.dart';
@@ -13,10 +12,10 @@ class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key});
 
   @override
-  State<TransactionsPage> createState() => _TransactionsPageState();
+  State<TransactionsPage> createState() => TransactionsPageState();
 }
 
-class _TransactionsPageState extends State<TransactionsPage> {
+class TransactionsPageState extends State<TransactionsPage> {
   final _repository = TransactionRepository();
 
   bool _isSearching = false;
@@ -28,8 +27,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   bool _swipeHintShown = true;
 
-  static const _hintKey = 'extratos_swipe_hint_shown';
-
   final List<String> _filterOptions = [
     'Todos',
     'Receitas',
@@ -38,20 +35,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
     ...AppCategories.expenseCategories.keys,
   ];
 
+  void showSwipeHint() {
+    if (mounted) setState(() => _swipeHintShown = false);
+  }
+
   @override
   void initState() {
     super.initState();
-    _loadSwipeHint();
-  }
-
-  Future<void> _loadSwipeHint() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    final shown = prefs.getBool(_hintKey) ?? false;
-    if (!shown) {
-      setState(() => _swipeHintShown = false);
-      await prefs.setBool(_hintKey, true);
-    }
   }
 
   @override

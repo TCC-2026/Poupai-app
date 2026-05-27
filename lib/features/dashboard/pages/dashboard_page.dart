@@ -22,11 +22,14 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  static bool _extratosHintShown = false;
+
   int _currentIndex = 0;
   final authRepository = AuthRepository();
   final notificationController = LimitNotificationController();
 
   final GlobalKey<LimitesScreenState> _limitesKey = GlobalKey();
+  final GlobalKey<TransactionsPageState> _transactionsKey = GlobalKey();
   bool _isLimitesChartView = false;
 
   late final List<Widget> _pages;
@@ -42,7 +45,7 @@ class _DashboardPageState extends State<DashboardPage> {
         notificationController: notificationController,
         onNotificationTap: _onNotificationTapped,
       ),
-      const TransactionsPage(),
+      TransactionsPage(key: _transactionsKey),
       LimitesScreen(
         key: _limitesKey,
         onViewModeChanged: (isChart) {
@@ -141,7 +144,15 @@ class _DashboardPageState extends State<DashboardPage> {
           showSelectedLabels: false,
           showUnselectedLabels: false,
           iconSize: 32,
-          onTap: (index) => setState(() => _currentIndex = index),
+          onTap: (index) {
+            setState(() => _currentIndex = index);
+            if (index == 1 && !_extratosHintShown) {
+              _extratosHintShown = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _transactionsKey.currentState?.showSwipeHint();
+              });
+            }
+          },
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: "Início"),
             BottomNavigationBarItem(icon: Icon(Icons.sync_alt), label: "Extratos"),
