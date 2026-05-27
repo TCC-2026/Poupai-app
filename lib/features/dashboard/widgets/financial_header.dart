@@ -6,11 +6,15 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../shared/widgets/user_avatar.dart';
 
+import '../../limits/controllers/limit_notification_controller.dart';
+
 class FinancialHeader extends StatefulWidget {
   final User? user;
   final double receitas;
   final double despesas;
   final double saldoTotal;
+  final LimitNotificationController notificationController;
+  final Function(String) onNotificationTap;
 
   const FinancialHeader({
     super.key,
@@ -18,6 +22,8 @@ class FinancialHeader extends StatefulWidget {
     required this.receitas,
     required this.despesas,
     required this.saldoTotal,
+    required this.notificationController,
+    required this.onNotificationTap,
   });
 
   @override
@@ -26,6 +32,95 @@ class FinancialHeader extends StatefulWidget {
 
 class _FinancialHeaderState extends State<FinancialHeader> {
   bool _isVisible = true;
+
+  void _showNotificationsBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Notificações',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            ListenableBuilder(
+              listenable: widget.notificationController,
+              builder: (context, child) {
+                final notifications = widget.notificationController.notifications;
+                
+                if (notifications.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.all(40.0),
+                    child: Text('Nenhuma notificação por enquanto.'),
+                  );
+                }
+
+                return ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.6,
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.all(16),
+                    itemCount: notifications.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final notif = notifications[index];
+                      return ListTile(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        tileColor: notif.isRead 
+                            ? Colors.transparent 
+                            : AppColors.primary.withValues(alpha: 0.05),
+                        leading: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 20),
+                        ),
+                        title: Text(
+                          notif.title,
+                          style: TextStyle(
+                            fontWeight: notif.isRead ? FontWeight.normal : FontWeight.bold,
+                          ),
+                        ),
+                        subtitle: Text(notif.message),
+                        onTap: () {
+                          widget.notificationController.markAsRead(notif.id);
+                          Navigator.pop(context); // Fecha o BottomSheet
+                          widget.onNotificationTap(notif.limiteId);
+                        },
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,34 +151,82 @@ class _FinancialHeaderState extends State<FinancialHeader> {
   Widget _buildUserInfo(Color textPrimary, Color textSecondary) {
     final displayName = widget.user?.displayName ?? "Usuário";
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        UserAvatar(
-          user: widget.user,
-          radius: 26,
-          backgroundColor: AppColors.primary,
-          textColor: Colors.black,
-          fontSize: 18,
-        ),
-        const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        Row(
           children: [
-            Text(
-              "Olá, bem-vindo",
-              style: GoogleFonts.inter(
-                color: textSecondary,
-                fontSize: 14,
-              ),
+            UserAvatar(
+              user: widget.user,
+              radius: 26,
+              backgroundColor: AppColors.primary,
+              textColor: Colors.black,
+              fontSize: 18,
             ),
-            Text(
-              displayName,
-              style: GoogleFonts.inter(
-                color: textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Olá, bem-vindo",
+                  style: GoogleFonts.inter(
+                    color: textSecondary,
+                    fontSize: 14,
+                  ),
+                ),
+                Text(
+                  displayName,
+                  style: GoogleFonts.inter(
+                    color: textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
           ],
+        ),
+        ListenableBuilder(
+          listenable: widget.notificationController,
+          builder: (context, child) {
+            final unreadCount = widget.notificationController.unreadCount;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                IconButton(
+                  onPressed: () => _showNotificationsBottomSheet(context),
+                  icon: Icon(
+                    unreadCount > 0 ? Icons.notifications_active_outlined : Icons.notifications_outlined,
+                    color: textPrimary,
+                  ),
+                ),
+                if (unreadCount > 0)
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      child: Text(
+                        '$unreadCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ],
     );

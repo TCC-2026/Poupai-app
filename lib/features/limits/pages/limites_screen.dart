@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -24,6 +25,11 @@ class LimitesScreenState extends State<LimitesScreen> {
   final _valorController = TextEditingController();
   String? _categoriaSelecionada;
 
+  String? _highlightedLimiteId;
+  Timer? _highlightTimer;
+  final _listScrollController = ScrollController();
+  List<LimiteComGasto> _cachedLimites = [];
+
   // Estado para controle de visualização
   bool _isChartView = false;
 
@@ -44,6 +50,8 @@ class LimitesScreenState extends State<LimitesScreen> {
 
   @override
   void dispose() {
+    _highlightTimer?.cancel();
+    _listScrollController.dispose();
     _valorController.dispose();
     super.dispose();
   }
@@ -199,6 +207,37 @@ class LimitesScreenState extends State<LimitesScreen> {
     );
   }
 
+  /// Destaca um limite específico e rola a lista até ele.
+  /// Útil para navegação via notificações.
+  void destacarLimite(String limiteId) {
+    if (!mounted) return;
+    setState(() {
+      _isChartView = false;
+      _highlightedLimiteId = limiteId;
+    });
+    widget.onViewModeChanged?.call(false);
+
+    _highlightTimer?.cancel();
+    _highlightTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _highlightedLimiteId = null);
+    });
+
+    // Rola até o item destacado após o rebuild
+    final index = _cachedLimites.indexWhere((l) => l.limite.id == limiteId);
+    if (index >= 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_listScrollController.hasClients) return;
+        const estimatedItemHeight = 165.0;
+        final targetOffset = index * estimatedItemHeight;
+        _listScrollController.animateTo(
+          targetOffset.clamp(0.0, _listScrollController.position.maxScrollExtent),
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeOut,
+        );
+      });
+    }
+  }
+
   void _confirmarExclusao(LimiteModel limite) {
     showDialog(
       context: context,
@@ -290,6 +329,7 @@ class LimitesScreenState extends State<LimitesScreen> {
                   return Center(child: Text('Erro: ${snapshot.error}'));
                 }
                 final limites = snapshot.data ?? [];
+                _cachedLimites = limites;
 
                 if (limites.isEmpty) {
                   return _EmptyState(
@@ -306,6 +346,8 @@ class LimitesScreenState extends State<LimitesScreen> {
                           limites: limites,
                           onEdit: abrirModalForm,
                           onDelete: _confirmarExclusao,
+                          highlightedId: _highlightedLimiteId,
+                          scrollController: _listScrollController,
                         ),
                 );
               },
@@ -417,11 +459,15 @@ class _LimitsListView extends StatelessWidget {
   final List<LimiteComGasto> limites;
   final Function({LimiteModel? limite}) onEdit;
   final Function(LimiteModel limite) onDelete;
+  final String? highlightedId;
+  final ScrollController? scrollController;
 
   const _LimitsListView({
     required this.limites,
     required this.onEdit,
     required this.onDelete,
+    this.highlightedId,
+    this.scrollController,
   });
 
   @override
@@ -429,81 +475,105 @@ class _LimitsListView extends StatelessWidget {
     final theme = Theme.of(context);
 
     return ListView.builder(
+      controller: scrollController,
       padding: const EdgeInsets.all(16),
       itemCount: limites.length,
       itemBuilder: (context, index) {
         final item = limites[index];
+        final isHighlighted = item.limite.id == highlightedId;
         final percent = (item.gastoAtual / item.limite.limitemax).clamp(0.0, 1.0);
         final isOverLimit = item.gastoAtual > item.limite.limitemax;
         final barColor = Color.lerp(AppColors.primary, AppColors.negative, percent) ?? AppColors.primary;
 
-        return Card(
-          margin: const EdgeInsets.only(bottom: 16),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          AppCategories.expenseCategories[item.limite.tipo] ?? Icons.category,
-                          color: barColor,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          item.limite.tipo,
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined, size: 20),
-                          onPressed: () => onEdit(limite: item.limite),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.negative),
-                          onPressed: () => onDelete(item.limite),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 15),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Gasto: ${CurrencyFormatter.format(item.gastoAtual)}',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    Text(
-                      'Limite: ${CurrencyFormatter.format(item.limite.limitemax)}',
-                      style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondaryLight),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                LinearProgressIndicator(
-                  value: percent,
-                  backgroundColor: theme.brightness == Brightness.dark ? Colors.white10 : Colors.black12,
-                  color: barColor,
-                  minHeight: 8,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                if (isOverLimit) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Você ultrapassou o limite em ${CurrencyFormatter.format(item.gastoAtual - item.limite.limitemax)}',
-                    style: const TextStyle(color: AppColors.negative, fontSize: 12, fontWeight: FontWeight.bold),
+        return _PulseHighlightWrapper(
+          isHighlighted: isHighlighted,
+          child: Card(
+            margin: const EdgeInsets.only(bottom: 16),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Icon(
+                                AppCategories.expenseCategories[item.limite.tipo] ?? Icons.category,
+                                color: barColor,
+                                size: 28,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.limite.tipo,
+                                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              Text(
+                                '${(item.gastoAtual / item.limite.limitemax * 100).toStringAsFixed(0)}% consumido',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isOverLimit ? AppColors.negative : AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 20),
+                            onPressed: () => onEdit(limite: item.limite),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.negative),
+                            onPressed: () => onDelete(item.limite),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 15),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Gasto: ${CurrencyFormatter.format(item.gastoAtual)}',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      Text(
+                        'Limite: ${CurrencyFormatter.format(item.limite.limitemax)}',
+                        style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondaryLight),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  LinearProgressIndicator(
+                    value: percent,
+                    backgroundColor: theme.brightness == Brightness.dark ? Colors.white10 : Colors.black12,
+                    color: barColor,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  if (isOverLimit) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Você ultrapassou o limite em ${CurrencyFormatter.format(item.gastoAtual - item.limite.limitemax)}',
+                      style: const TextStyle(color: AppColors.negative, fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         );
@@ -562,13 +632,13 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
                           touchedIndex = -1;
                           return;
                         }
-                        // Como cada categoria tem 2 seções, o índice real é dividido por 2
+                        // Voltando para 2 seções por categoria (Gasto e Restante)
                         touchedIndex = pieTouchResponse.touchedSection!.touchedSectionIndex ~/ 2;
                       });
                     },
                   ),
                   borderData: FlBorderData(show: false),
-                  sectionsSpace: 0, // Espaço manual entre categorias
+                  sectionsSpace: 0,
                   centerSpaceRadius: 75,
                   sections: _buildUnifiedSections(),
                 ),
@@ -577,6 +647,18 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (touchedIndex != -1 && widget.limites[touchedIndex].gastoAtual > widget.limites[touchedIndex].limite.limitemax)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        'LIMITE ULTRAPASSADO!',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.negative,
+                        ),
+                      ),
+                    ),
                   Text(
                     touchedIndex == -1 ? 'LIMITES TOTAIS' : widget.limites[touchedIndex].limite.tipo.toUpperCase(),
                     style: TextStyle(
@@ -620,7 +702,8 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
               final item = widget.limites[index];
               final color = _chartColors[index % _chartColors.length];
               final isTouched = touchedIndex == index;
-              final consumptionPercent = (item.gastoAtual / item.limite.limitemax * 100).clamp(0.0, 100.0);
+              final isOverLimit = item.gastoAtual > item.limite.limitemax;
+              final consumptionPercent = (item.gastoAtual / item.limite.limitemax * 100);
 
               return GestureDetector(
                 onTap: () {
@@ -643,7 +726,7 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
                         width: 12,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: color,
+                          color: isOverLimit ? AppColors.negative : color,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -656,14 +739,15 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
                               item.limite.tipo,
                               style: TextStyle(
                                 fontWeight: isTouched ? FontWeight.bold : FontWeight.normal,
-                                color: isTouched ? color : theme.colorScheme.onSurface,
+                                color: isTouched ? (isOverLimit ? AppColors.negative : color) : theme.colorScheme.onSurface,
                               ),
                             ),
                             Text(
                               '${consumptionPercent.toStringAsFixed(0)}% consumido',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                                color: isOverLimit ? AppColors.negative : theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                                fontWeight: isOverLimit ? FontWeight.bold : FontWeight.normal,
                               ),
                             ),
                           ],
@@ -700,13 +784,13 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
       final spentValue = item.gastoAtual.clamp(0.0, item.limite.limitemax);
       final remainingValue = (item.limite.limitemax - spentValue).clamp(0.0, item.limite.limitemax);
       
-      // Se houver estouro de limite, a barra de gasto preenche tudo e muda de cor
-      final isOverLimit = item.gastoAtual > item.limite.limitemax;
+      // No gráfico, usamos as cores originais (não muda para vermelho)
+      // para evitar problemas de mesclagem visual e garantir interação correta
 
       // 1. Seção de Gasto (Sólida)
       sections.add(
         PieChartSectionData(
-          color: isOverLimit ? AppColors.negative : color,
+          color: color,
           value: spentValue,
           title: isTouched ? '${(item.gastoAtual / item.limite.limitemax * 100).toStringAsFixed(0)}%' : '',
           radius: radius,
@@ -719,17 +803,15 @@ class _LimitsDonutChartState extends State<_LimitsDonutChart> {
       );
 
       // 2. Seção Restante (Transparente/Fundo)
-      // Adicionamos uma pequena margem (0.01%) para criar o efeito de separação visual entre categorias
-      // se não for a última seção do gráfico
+      // Usamos um borderSide apenas se não for a última seção, para dar um leve respiro
       sections.add(
         PieChartSectionData(
           color: color.withValues(alpha: 0.12),
           value: remainingValue,
           title: '',
           radius: radius,
-          // Adicionamos um borderSide apenas para separar visualmente as categorias no final do bloco
           borderSide: i < widget.limites.length - 1 
-              ? const BorderSide(color: Colors.transparent, width: 4) 
+              ? const BorderSide(color: Colors.transparent, width: 2) 
               : BorderSide.none,
         ),
       );
@@ -763,6 +845,100 @@ class _EmptyState extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _PulseHighlightWrapper extends StatefulWidget {
+  final Widget child;
+  final bool isHighlighted;
+
+  const _PulseHighlightWrapper({
+    required this.child,
+    required this.isHighlighted,
+  });
+
+  @override
+  State<_PulseHighlightWrapper> createState() => _PulseHighlightWrapperState();
+}
+
+class _PulseHighlightWrapperState extends State<_PulseHighlightWrapper> with TickerProviderStateMixin {
+  late AnimationController _pulseController;
+  late AnimationController _fadeController;
+  late Animation<double> _pulseAnimation;
+  late Animation<double> _fadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+    // Intervalo menor e offset zero para manter a sombra "perto do quadro"
+    _pulseAnimation = Tween<double>(begin: 4.0, end: 12.0).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _fadeAnimation = CurvedAnimation(parent: _fadeController, curve: Curves.easeIn);
+
+    if (widget.isHighlighted) {
+      _pulseController.repeat(reverse: true);
+      _fadeController.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_PulseHighlightWrapper oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isHighlighted && !oldWidget.isHighlighted) {
+      _pulseController.repeat(reverse: true);
+      _fadeController.forward();
+    } else if (!widget.isHighlighted && oldWidget.isHighlighted) {
+      // Sumir suavemente antes de parar o ticker do pulso
+      _fadeController.reverse().then((_) {
+        if (mounted && !widget.isHighlighted) {
+          _pulseController.stop();
+          _pulseController.reset();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    _fadeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([_pulseAnimation, _fadeAnimation]),
+      builder: (context, child) {
+        final double opacity = _fadeAnimation.value;
+        
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: opacity > 0 ? [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.6 * opacity),
+                blurRadius: _pulseAnimation.value,
+                spreadRadius: 1,
+                offset: Offset.zero, // Sombra centralizada, sem deslocamento para baixo
+              ),
+            ] : null,
+          ),
+          child: child,
+        );
+      },
+      child: widget.child,
     );
   }
 }
