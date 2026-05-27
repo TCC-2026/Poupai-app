@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -24,6 +25,9 @@ class LimitesScreenState extends State<LimitesScreen> {
   final _valorController = TextEditingController();
   String? _categoriaSelecionada;
 
+  String? _highlightedLimiteId;
+  Timer? _highlightTimer;
+
   // Estado para controle de visualização
   bool _isChartView = false;
 
@@ -44,6 +48,7 @@ class LimitesScreenState extends State<LimitesScreen> {
 
   @override
   void dispose() {
+    _highlightTimer?.cancel();
     _valorController.dispose();
     super.dispose();
   }
@@ -202,19 +207,25 @@ class LimitesScreenState extends State<LimitesScreen> {
   /// Destaca um limite específico abrindo seu modal de edição.
   /// Útil para navegação via notificações.
   void destacarLimite(String limiteId) async {
-    // Busca a lista atual de limites para encontrar o objeto LimiteModel
-    final limitesComGasto = await _repository.getLimitesComGasto(targetMonth: _selectedMonth).first;
-    final item = limitesComGasto.firstWhere((l) => l.limite.id == limiteId);
-    
     if (mounted) {
-      // Garante que estamos na visão de lista para o modal fazer sentido visualmente
-      if (_isChartView) {
-        setState(() {
-          _isChartView = false;
-        });
-        widget.onViewModeChanged?.call(false);
-      }
-      abrirModalForm(limite: item.limite);
+      setState(() {
+        // Força modo lista
+        _isChartView = false;
+        _highlightedLimiteId = limiteId;
+      });
+      widget.onViewModeChanged?.call(false);
+
+      // Cancela timer anterior se houver
+      _highlightTimer?.cancel();
+      
+      // Remove o destaque após 3 segundos
+      _highlightTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) {
+          setState(() {
+            _highlightedLimiteId = null;
+          });
+        }
+      });
     }
   }
 
@@ -325,6 +336,7 @@ class LimitesScreenState extends State<LimitesScreen> {
                           limites: limites,
                           onEdit: abrirModalForm,
                           onDelete: _confirmarExclusao,
+                          highlightedId: _highlightedLimiteId,
                         ),
                 );
               },
@@ -436,11 +448,13 @@ class _LimitsListView extends StatelessWidget {
   final List<LimiteComGasto> limites;
   final Function({LimiteModel? limite}) onEdit;
   final Function(LimiteModel limite) onDelete;
+  final String? highlightedId;
 
   const _LimitsListView({
     required this.limites,
     required this.onEdit,
     required this.onDelete,
+    this.highlightedId,
   });
 
   @override
@@ -452,96 +466,100 @@ class _LimitsListView extends StatelessWidget {
       itemCount: limites.length,
       itemBuilder: (context, index) {
         final item = limites[index];
+        final isHighlighted = item.limite.id == highlightedId;
         final percent = (item.gastoAtual / item.limite.limitemax).clamp(0.0, 1.0);
         final isOverLimit = item.gastoAtual > item.limite.limitemax;
         final barColor = Color.lerp(AppColors.primary, AppColors.negative, percent) ?? AppColors.primary;
 
-        return Card(
-          margin: const EdgeInsets.only(bottom: 16),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Icon(
-                              AppCategories.expenseCategories[item.limite.tipo] ?? Icons.category,
-                              color: barColor,
-                              size: 28,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.limite.tipo,
-                              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            Text(
-                              '${(item.gastoAtual / item.limite.limitemax * 100).toStringAsFixed(0)}% consumido',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isOverLimit ? AppColors.negative : AppColors.primary,
-                                fontWeight: FontWeight.bold,
+        return _PulseHighlightWrapper(
+          isHighlighted: isHighlighted,
+          child: Card(
+            margin: const EdgeInsets.only(bottom: 16),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Icon(
+                                AppCategories.expenseCategories[item.limite.tipo] ?? Icons.category,
+                                color: barColor,
+                                size: 28,
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined, size: 20),
-                          onPressed: () => onEdit(limite: item.limite),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.negative),
-                          onPressed: () => onDelete(item.limite),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 15),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Gasto: ${CurrencyFormatter.format(item.gastoAtual)}',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    Text(
-                      'Limite: ${CurrencyFormatter.format(item.limite.limitemax)}',
-                      style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondaryLight),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                LinearProgressIndicator(
-                  value: percent,
-                  backgroundColor: theme.brightness == Brightness.dark ? Colors.white10 : Colors.black12,
-                  color: barColor,
-                  minHeight: 8,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                if (isOverLimit) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Você ultrapassou o limite em ${CurrencyFormatter.format(item.gastoAtual - item.limite.limitemax)}',
-                    style: const TextStyle(color: AppColors.negative, fontSize: 12, fontWeight: FontWeight.bold),
+                            ],
+                          ),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.limite.tipo,
+                                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              Text(
+                                '${(item.gastoAtual / item.limite.limitemax * 100).toStringAsFixed(0)}% consumido',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isOverLimit ? AppColors.negative : AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 20),
+                            onPressed: () => onEdit(limite: item.limite),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.negative),
+                            onPressed: () => onDelete(item.limite),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 15),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Gasto: ${CurrencyFormatter.format(item.gastoAtual)}',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      Text(
+                        'Limite: ${CurrencyFormatter.format(item.limite.limitemax)}',
+                        style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondaryLight),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  LinearProgressIndicator(
+                    value: percent,
+                    backgroundColor: theme.brightness == Brightness.dark ? Colors.white10 : Colors.black12,
+                    color: barColor,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  if (isOverLimit) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Você ultrapassou o limite em ${CurrencyFormatter.format(item.gastoAtual - item.limite.limitemax)}',
+                      style: const TextStyle(color: AppColors.negative, fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         );
@@ -813,6 +831,100 @@ class _EmptyState extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _PulseHighlightWrapper extends StatefulWidget {
+  final Widget child;
+  final bool isHighlighted;
+
+  const _PulseHighlightWrapper({
+    required this.child,
+    required this.isHighlighted,
+  });
+
+  @override
+  State<_PulseHighlightWrapper> createState() => _PulseHighlightWrapperState();
+}
+
+class _PulseHighlightWrapperState extends State<_PulseHighlightWrapper> with TickerProviderStateMixin {
+  late AnimationController _pulseController;
+  late AnimationController _fadeController;
+  late Animation<double> _pulseAnimation;
+  late Animation<double> _fadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+    // Intervalo menor e offset zero para manter a sombra "perto do quadro"
+    _pulseAnimation = Tween<double>(begin: 4.0, end: 12.0).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _fadeAnimation = CurvedAnimation(parent: _fadeController, curve: Curves.easeIn);
+
+    if (widget.isHighlighted) {
+      _pulseController.repeat(reverse: true);
+      _fadeController.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_PulseHighlightWrapper oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isHighlighted && !oldWidget.isHighlighted) {
+      _pulseController.repeat(reverse: true);
+      _fadeController.forward();
+    } else if (!widget.isHighlighted && oldWidget.isHighlighted) {
+      // Sumir suavemente antes de parar o ticker do pulso
+      _fadeController.reverse().then((_) {
+        if (mounted && !widget.isHighlighted) {
+          _pulseController.stop();
+          _pulseController.reset();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    _fadeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([_pulseAnimation, _fadeAnimation]),
+      builder: (context, child) {
+        final double opacity = _fadeAnimation.value;
+        
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: opacity > 0 ? [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.6 * opacity),
+                blurRadius: _pulseAnimation.value,
+                spreadRadius: 1,
+                offset: Offset.zero, // Sombra centralizada, sem deslocamento para baixo
+              ),
+            ] : null,
+          ),
+          child: child,
+        );
+      },
+      child: widget.child,
     );
   }
 }
