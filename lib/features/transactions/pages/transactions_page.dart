@@ -6,15 +6,16 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/constants/app_categories.dart';
 import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
+import 'add_transaction_page.dart';
 
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key});
 
   @override
-  State<TransactionsPage> createState() => _TransactionsPageState();
+  State<TransactionsPage> createState() => TransactionsPageState();
 }
 
-class _TransactionsPageState extends State<TransactionsPage> {
+class TransactionsPageState extends State<TransactionsPage> {
   final _repository = TransactionRepository();
 
   bool _isSearching = false;
@@ -24,6 +25,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
   String? _selectedMonth;
   final Set<String> _activeFilters = {};
 
+  bool _swipeHintShown = true;
+
   final List<String> _filterOptions = [
     'Todos',
     'Receitas',
@@ -31,6 +34,15 @@ class _TransactionsPageState extends State<TransactionsPage> {
     ...AppCategories.incomeCategories.keys,
     ...AppCategories.expenseCategories.keys,
   ];
+
+  void showSwipeHint() {
+    if (mounted) setState(() => _swipeHintShown = false);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+  }
 
   @override
   void dispose() {
@@ -67,7 +79,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
     if (_searchQuery.isNotEmpty) {
       filtered = filtered
-          .where((t) => t.titulo.toLowerCase().contains(_searchQuery))
+          .where((t) => t.title.toLowerCase().contains(_searchQuery))
           .toList();
     }
 
@@ -106,6 +118,44 @@ class _TransactionsPageState extends State<TransactionsPage> {
         }
       }
     });
+  }
+
+  Future<void> _confirmDelete(
+      BuildContext context, TransactionModel tx) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Excluir transação'),
+        content:
+            const Text('Tem certeza? Esta ação não pode ser desfeita.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.negative,
+            ),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await _repository.deleteTransaction(tx.id);
+        if (!mounted) return;
+      } catch (e) {
+        if (!mounted) return;
+        // ignore: use_build_context_synchronously
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Erro ao excluir. Tente novamente.')),
+        );
+      }
+    }
   }
 
   @override
@@ -376,6 +426,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       groups.putIfAbsent(dateStr, () => []).add(tx);
     }
 
+    bool isFirst = true;
     final slivers = <Widget>[];
     groups.forEach((date, txs) {
       slivers.add(
@@ -395,16 +446,30 @@ class _TransactionsPageState extends State<TransactionsPage> {
           ),
         ),
       );
-      slivers.add(
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) =>
-                  TransactionTile(transaction: txs[index]),
-              childCount: txs.length,
+
+      final List<Widget> tiles = [];
+      for (var i = 0; i < txs.length; i++) {
+        final tx = txs[i];
+        final shouldPeek = isFirst && i == 0 && !_swipeHintShown;
+        tiles.add(TransactionTile(
+          key: ValueKey(tx.id),
+          transaction: tx,
+          peek: shouldPeek,
+          onTap: () => _showTransactionDetail(context, tx),
+          onEdit: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AddTransactionPage(transaction: tx),
             ),
           ),
+          onDelete: () => _confirmDelete(context, tx),
+        ));
+      }
+      if (isFirst && tiles.isNotEmpty) isFirst = false;
+
+      slivers.add(
+        SliverList(
+          delegate: SliverChildListDelegate(tiles),
         ),
       );
     });
@@ -418,5 +483,233 @@ class _TransactionsPageState extends State<TransactionsPage> {
       'JUL.', 'AGO.', 'SET.', 'OUT.', 'NOV.', 'DEZ.'
     ];
     return months[month - 1];
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.',
+      'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'
+    ];
+    return '${date.day.toString().padLeft(2, '0')} ${months[date.month - 1]} ${date.year}';
+  }
+
+  Widget _infoCard(String label, String value, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.modalCardDark : Colors.black.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: TextStyle(
+              fontSize: 10,
+              color: isDark ? Colors.white38 : Colors.black38,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? Colors.white70 : Colors.black87,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _descriptionCard(String description, bool isDark) {
+    final hasDesc = description.isNotEmpty;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.modalCardDark : Colors.black.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'DESCRIÇÃO',
+            style: TextStyle(
+              fontSize: 10,
+              color: isDark ? Colors.white38 : Colors.black38,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            hasDesc ? description : 'Sem descrição',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: hasDesc
+                  ? (isDark ? Colors.white54 : Colors.black54)
+                  : (isDark ? Colors.white24 : Colors.black26),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showTransactionDetail(BuildContext context, TransactionModel tx) {
+    final isIncome = tx.type == TransactionType.income;
+    final color = isIncome ? AppColors.positive : AppColors.negative;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.modalSurfaceDark : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Header colorido
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.18),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Column(
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(
+                          AppCategories.allCategories[tx.category] ?? Icons.category,
+                          color: color,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tx.title.isNotEmpty ? tx.title : tx.category,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: isDark ? Colors.white : AppColors.textPrimaryLight,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              '${isIncome ? '+ ' : '- '}${CurrencyFormatter.format(tx.value)}',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: color,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            // Body
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: _infoCard('Data', _formatDate(tx.date), isDark)),
+                      const SizedBox(width: 8),
+                      Expanded(child: _infoCard('Categoria', tx.category, isDark)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _descriptionCard(tx.description, isDark),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            side: BorderSide(color: isDark ? Colors.white12 : Colors.black12),
+                            foregroundColor: isDark ? Colors.white54 : Colors.black54,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                          child: const Text(
+                            'Fechar',
+                            style: TextStyle(fontSize: 14),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            final nav = Navigator.of(context);
+                            nav.pop();
+                            nav.push(MaterialPageRoute(
+                              builder: (_) => AddTransactionPage(transaction: tx),
+                            ));
+                          },
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            backgroundColor: color,
+                            foregroundColor: Colors.black,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: const Text(
+                            'Editar',
+                            style: TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -52,7 +52,7 @@ class AuthService {
             .doc(userCredential.user!.uid)
             .collection('transacoes')
             .add({
-          'titulo': 'Saldo Inicial',
+          'title': 'Saldo Inicial',
           'value': initialBalance,
           'date': DateTime.now().toIso8601String(),
           'category': 'Outros',
@@ -185,7 +185,7 @@ class AuthService {
             .collection('users')
             .doc(user.uid)
             .collection('transacoes')
-            .where('titulo', isEqualTo: 'Saldo Inicial')
+            .where('title', isEqualTo: 'Saldo Inicial')
             .get();
 
         if (snapshot.docs.isEmpty) {
@@ -194,7 +194,7 @@ class AuthService {
               .doc(user.uid)
               .collection('transacoes')
               .add({
-            'titulo': 'Saldo Inicial',
+            'title': 'Saldo Inicial',
             'value': initialBalance,
             'date': DateTime.now().toIso8601String(),
             'category': 'Outros',

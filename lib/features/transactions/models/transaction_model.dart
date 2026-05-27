@@ -2,7 +2,7 @@ enum TransactionType { income, expense }
 
 class TransactionModel {
   final String id;
-  final String titulo;
+  final String title;
   final double value;
   final DateTime date;
   final String category;
@@ -11,7 +11,7 @@ class TransactionModel {
 
   TransactionModel({
     required this.id,
-    required this.titulo,
+    required this.title,
     required this.value,
     required this.date,
     required this.category,
@@ -21,7 +21,7 @@ class TransactionModel {
 
   Map<String, dynamic> toMap() {
     return {
-      'titulo': titulo,
+      'title': title,
       'value': value,
       'date': date.toIso8601String(),
       'category': category,
@@ -33,7 +33,8 @@ class TransactionModel {
   factory TransactionModel.fromMap(Map<String, dynamic> map, String id) {
     return TransactionModel(
       id: id,
-      titulo: map['titulo'] as String? ?? '',
+      // fallback para documentos antigos que ainda usam 'titulo'
+      title: map['title'] as String? ?? map['titulo'] as String? ?? '',
       value: (map['value'] as num).toDouble(),
       date: DateTime.parse(map['date'] as String),
       category: map['category'] as String? ?? '',

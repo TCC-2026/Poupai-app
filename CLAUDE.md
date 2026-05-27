@@ -30,13 +30,13 @@ lib/
 │       ├── app_input_field.dart
 │       ├── app_card.dart
 │       ├── app_back_button.dart
-│       ├── transaction_tile.dart
+│       ├── transaction_tile.dart       # StatefulWidget com swipe-to-reveal (onEdit/onDelete/onTap/peek); sem callbacks = comportamento atual
 │       └── theme_toggle_button.dart
 ├── features/
 │   ├── auth/
 │   │   ├── pages/
 │   │   │   ├── login_page.dart
-│   │   │   ├── signup_page.dart          # Onboarding multi-etapa: 7 passos (email) ou 3 passos (Google: telefone → saldo → sucesso)
+│   │   │   ├── signup_page.dart          # Onboarding multi-etapa: 7 passos (email) ou 3 passos (Google)
 │   │   │   ├── forgot_password_page.dart # Recuperação de senha — 2 estados: formulário e confirmação
 │   │   │   └── initial_page.dart         # Landing page
 │   │   ├── controllers/
@@ -45,27 +45,29 @@ lib/
 │   │   └── repositories/auth_repository.dart
 │   ├── dashboard/
 │   │   ├── models/financial_entry.dart # Modelo de entrada para o gráfico (data, income, expense)
-│   │   ├── pages/dashboard_page.dart   # Shell principal com 5 abas
+│   │   ├── pages/dashboard_page.dart   # Shell principal com 5 abas; GlobalKey<LimitesScreenState> e GlobalKey<TransactionsPageState>; onTap do tab Extratos dispara showSwipeHint()
 │   │   └── widgets/
-│   │       ├── financial_header.dart   # Header com saudação, saldo ocultável e indicadores do mês
+│   │       ├── financial_header.dart   # Header com saudação, saldo, sino de notificações (badge + bottom sheet)
 │   │       ├── financial_bar_chart.dart # Gráfico de barras receitas vs despesas (fl_chart)
 │   │       └── recent_transactions_section.dart  # Gráfico + últimas transações
 │   ├── limits/
-│   │   ├── models/limite_model.dart         # Modelo de limite (tipo, limitemax, periodo YYYY-MM)
-│   │   ├── pages/limites_screen.dart        # Tela de limites: lista + gráfico donut, CRUD, clonagem de mês
+│   │   ├── models/limite_model.dart              # Modelo de limite (tipo, limitemax, periodo YYYY-MM)
+│   │   ├── models/limit_notification.dart        # Modelo de notificação in-memory (id, limiteId, title, message, isRead)
+│   │   ├── controllers/
+│   │   │   └── limit_notification_controller.dart  # ChangeNotifier — detecta limite ≥80% e emite notificações in-memory
+│   │   ├── pages/limites_screen.dart             # Lista + donut, CRUD, clonagem, destacarLimite(id) via notificação
 │   │   └── repositories/limites_repository.dart  # Firestore CRUD + stream combinado limites+gastos
 │   ├── transactions/
-│   │   ├── models/transaction_model.dart   # Modelo de transação (com TransactionType enum e campo titulo obrigatório)
+│   │   ├── models/transaction_model.dart   # Modelo de transação (TransactionType enum, titulo obrigatório, dataVencimento opcional — apenas despesas)
 │   │   ├── pages/
-│   │   │   ├── add_transaction_page.dart
-│   │   │   └── transactions_page.dart
+│   │   │   ├── add_transaction_page.dart  # Criação e edição unificadas; aceita `TransactionModel?` opcional
+│   │   │   └── transactions_page.dart     # State público (TransactionsPageState); swipe-to-edit/delete; onTap abre bottom sheet de detalhe; showSwipeHint() acionado pelo dashboard na 1ª visita da sessão
 │   │   └── repositories/transaction_repository.dart
 │   └── profile/
 │       ├── pages/profile_page.dart
 │       └── utils/profile_synthesis_utils.dart  # Funções puras: filtrarPorPeriodo, calcSubtitulo, calcLabelSecao, pluralLancamento
 └── shared/
-    ├── widgets/user_avatar.dart
-    └── repositories/                  # Pasta vazia
+    └── widgets/user_avatar.dart
 ```
 
 ---
@@ -77,21 +79,26 @@ lib/
 - **Interfaces:** `IAuthRepository` e `ITransactionRepository` em `core/interfaces/`. Repositories concretos implementam essas interfaces.
 - **Banco de dados:** Cloud Firestore. Estrutura: `/users/{uid}/transacoes` (coleção única com campo `type: 'income' | 'expense'`).
 - **Autenticação:** Firebase Auth — email/senha, Google Sign-In, Apple Sign-In.
-- **Configuração Android:** Plugin Gradle `google-services` ativo; `android/app/google-services.json` está commitado no repositório (privado). Não remover — necessário para Google Sign-In e Firebase.
-- **Roteamento:** Centralizado em `core/navigation/app_routes.dart`. Usar sempre `AppRoutes.<constante>` nas navegações nomeadas. Para telas fora do mapa de rotas (ex: `AddTransactionPage`), ainda se usa `MaterialPageRoute` diretamente.
+- **Configuração Android:** `android/app/google-services.json` commitado no repositório (privado). Não remover — necessário para Google Sign-In e Firebase.
+- **Roteamento:** Centralizado em `core/navigation/app_routes.dart`. Usar sempre `AppRoutes.<constante>` nas navegações nomeadas. Para telas sem rota nomeada (ex: `AddTransactionPage`), usar `MaterialPageRoute` diretamente.
 - **themeController:** Singleton em `core/services/theme_controller.dart`. Nunca importar de `main.dart`.
-- **Auth state no startup:** `main.dart` verifica `FirebaseAuth.instance.currentUser` após `Firebase.initializeApp()` e passa `initialRoute` para `MainApp`. Usuários já logados vão direto ao dashboard.
-- **Fluxo de logout:** Navega para `AppRoutes.initial` (landing page), não para login. Limpa toda a pilha de navegação.
-- **Fluxo de cadastro (email):** 7 passos — nome → email → telefone → senha → confirmar senha → saldo inicial → sucesso. Após sucesso, navega para `AppRoutes.dashboard` limpando a pilha.
-- **Fluxo de cadastro (Google):** `SignupController.signUpWithGoogle()` autentica via Firebase, verifica `additionalUserInfo.isNewUser`. Se já tem conta, redireciona ao dashboard via flag `shouldNavigateToDashboard`. Se novo, pula para 3 passos: telefone → saldo inicial → sucesso.
-- **Indicador de progresso no onboarding:** `SignupController` expõe `displayStep` e `displayTotalSteps` — adapta automaticamente o contador e os dots para 7 (email) ou 3 (Google).
-- **Saldo inicial:** Capturado no último passo do onboarding. Salvo em `users/{uid}.initialBalance` e como transação de receita `"Saldo Inicial"` em `/receitas`. Duplicatas evitadas por busca prévia (fluxo Google).
-- **Telefone no cadastro:** Obrigatório para todos os usuários (mínimo 10 dígitos numéricos). Necessário para integração futura com WhatsApp (RF016/RF022). Unicidade verificada por query Firestore antes de qualquer gravação.
-- **Guard de double-submit:** Toda operação de escrita assíncrona deve usar um flag `_isSaving` local para desabilitar o botão enquanto o Firestore processa. Padrão já aplicado em `add_transaction_page.dart` e `signup_controller.dart`. Em modais com `StatefulBuilder`, o flag deve ser local à função (não campo da classe).
+- **Auth state no startup:** `main.dart` verifica `FirebaseAuth.instance.currentUser` após `Firebase.initializeApp()`. Usuários já logados vão direto ao dashboard.
+- **Fluxo de logout:** Navega para `AppRoutes.initial` (landing page), limpando toda a pilha de navegação.
+- **Fluxo de cadastro:** Email — 7 passos (nome → email → telefone → senha → confirmar → saldo → sucesso). Google — 3 passos (telefone → saldo → sucesso). Saldo inicial salvo em `users/{uid}.initialBalance` e como receita `"Saldo Inicial"`.
+- **Telefone no cadastro:** Obrigatório (mínimo 10 dígitos). Unicidade verificada por query Firestore antes de gravar. Necessário para integração WhatsApp (RF016/RF022).
+- **Guard de double-submit:** Usar flag `_isSaving` local para desabilitar botão durante operações assíncronas. Em modais com `StatefulBuilder`, o flag deve ser local à função (não campo da classe).
 - **Dashboard — botão voltar do sistema:** Abre `AlertDialog` "Sair do app?"; confirmar chama `SystemNavigator.pop()`.
-- **Limites por categoria:** Coleção `/users/{uid}/limites` com campos `tipo`, `limitemax`, `periodo` (formato `YYYY-MM`). `LimitesRepository._combineLatest` combina stream de limites e stream de transações para calcular gasto em memória, evitando índice Firestore composto. Stream cacheada no estado da tela — recriada apenas na mudança de mês.
-- **Home Widget Android:** `CustomHomeWidget.kt` lê `balance_summary` e `whatsapp_phone` do `widgetData` (SharedPreferences do plugin `home_widget`). Número do WhatsApp configurado via `HomeWidgetService.setWhatsappPhone()` chamado no `main.dart` — trocar para número de produção antes do lançamento.
-- **Recuperação de senha:** `ForgotPasswordPage` + `ForgotPasswordController`. Dois estados: formulário de e-mail e confirmação. Integra com `FirebaseAuth.sendPasswordResetEmail` via `AuthRepository`. Rota `AppRoutes.forgotPassword`.
+- **Limites por categoria:** Coleção `/users/{uid}/limites` com campos `tipo`, `limitemax`, `periodo` (formato `YYYY-MM`). `LimitesRepository._combineLatest` combina streams de limites e transações em memória, evitando índice Firestore composto.
+- **Notificações in-app de limite:** `LimitNotificationController` (ChangeNotifier) recebe `List<LimiteModel>` e `List<TransactionModel>` via `checkLimitsCapacity()`, filtra por categoria **e** por `limite.periodo`, e gera uma `LimitNotification` quando o gasto ≥ 80% do limite. Estado puramente in-memory — perdido ao reiniciar o app. ID da notificação = `'${limiteId}_${periodo}'` para evitar colisões e deduplicar por período. `checkLimitsCapacity` é sempre chamado via `addPostFrameCallback` para não acionar `notifyListeners()` durante a fase de build.
+- **Sino de notificações no header:** `FinancialHeader` exibe ícone com badge de contagem de não-lidas. Toque abre `ModalBottomSheet` com lista de notificações; tap em item marca como lida e navega para a aba Limites via `onNotificationTap(limiteId)`.
+- **Navegação notificação → limite:** `_onNotificationTapped` em `_DashboardPageState` muda `_currentIndex` para 2 e chama `_limitesKey.currentState?.destacarLimite(limiteId)` via `addPostFrameCallback`. `destacarLimite` força modo lista, aplica pulse animation no card por 3 s e rola o `ListView` até o item via `ScrollController.animateTo`.
+- **Home Widget Android:** `CustomHomeWidget.kt` lê `balance_summary` e `whatsapp_phone` via plugin `home_widget`. Número do WhatsApp configurado em `main.dart` — trocar para produção antes do lançamento.
+- **Recuperação de senha:** `ForgotPasswordPage` + `ForgotPasswordController`. Integra com `FirebaseAuth.sendPasswordResetEmail`. Rota `AppRoutes.forgotPassword`.
+- **Edição/exclusão de transações:** `TransactionTile` é `StatefulWidget` com `AnimationController` para swipe. Sem callbacks (`onEdit`/`onDelete`/`onTap` null) → swipe desabilitado (dashboard inalterado). `peek: true` dispara hint animation (wiggle esquerda→direita→centro, ~620ms) mostrando ambos os lados.
+- **Detail bottom sheet de transação:** `onTap` no `TransactionTile` da tela Extratos abre `ModalBottomSheet` com cabeçalho colorido (valor, categoria, ícone) e cards de data, categoria, descrição. Botões "Fechar" e "Editar" no rodapé.
+- **Hint de swipe (session-based):** `_DashboardPageState` usa `GlobalKey<TransactionsPageState>` e flag estática `_extratosHintShown`. No primeiro `onTap` no tab Extratos da sessão, chama `showSwipeHint()` via `addPostFrameCallback`. `SharedPreferences` removido — hint reseta a cada abertura do app. Padrão idêntico ao `_limitesKey`/`destacarLimite`.
+- **Formulário unificado (criar/editar):** `AddTransactionPage` aceita `TransactionModel? transaction`. Se preenchido → modo edição: campos pré-carregados, toggle de tipo bloqueado (`IgnorePointer` + `Opacity(0.45)`), chama `updateTransaction`. Sem parâmetro → modo criação normal.
+- **Grid de categorias:** 4 colunas (`crossAxisCount: 4`, `childAspectRatio: 0.85`, ícone 22px, texto 9px) em ambos os modos de `AddTransactionPage`.
 
 ---
 
@@ -130,62 +137,108 @@ lib/
 | RF003 | Login via Google | Implementado |
 | RF004 | Recuperação de senha | Implementado (`ForgotPasswordPage` + Firebase `sendPasswordResetEmail`) |
 | RF005 | Exclusão de conta | **Pendente** |
-| RF006/RF007 | Inserção de receitas e despesas | Implementado |
-| RF008/RF009/RF021 | Limites de gastos por categoria | Implementado (`LimitesScreen`: CRUD de limites, barra de progresso, gráfico donut, clonagem de mês anterior, navegação por mês) |
+| RF006/RF007 | Inserção, edição e exclusão de receitas e despesas | Implementado (edição via swipe na tela Extratos; `dataVencimento` pendente em RF007) |
+| RF008/RF009 | Limites de gastos por categoria | Implementado (`LimitesScreen`: CRUD, barra de progresso, gráfico donut, clonagem de mês, navegação por mês) |
 | RF010 | Lista de lançamentos com filtros | Implementado |
 | RF011 | Dashboard gráfico | Implementado (`FinancialBarChart` com filtros por período) |
 | RF012 | Exportação XLSX/CSV | **Pendente** |
-| RF013 | Resumos diários via IA | **Pendente** |
+| RF013 | Resumos diários via IA — conteúdo educacional financeiro diário via agente | **Pendente** |
 | RF014 | Busca por período/item | Implementado |
 | RF015 | Categorização automática via IA | **Pendente** |
 | RF016 | Agente IA via WhatsApp | **Pendente** (aba IA Coach é placeholder) |
-| RF017/RF018 | Notificações de vencimento e gastos | **Pendente** |
+| RF017/RF018 | Notificações de vencimento e gastos | Parcial (RF018: alerta in-app quando gasto atinge ≥80% do limite por categoria/mês — `LimitNotificationController`; RF017: notificação de vencimento ainda pendente) |
 | RF019 | Indicadores financeiros (Selic, IPCA) | **Pendente** |
 | RF020 | Síntese de dados no perfil | Implementado (`profile_page.dart` + `profile_synthesis_utils.dart`: card com saldo, receitas/despesas, toggle mês/ano, ícone de visibilidade) |
+| RF021 | Configurar limite de gastos sugerido pela IA | **Pendente** (CRUD manual está no RF008; RF021 depende de RF015) |
 | RF022 | Vinculação de WhatsApp | Parcial (telefone obrigatório no signup; sem validação de formato real nem integração Twilio) |
+| RF023–RF028 | Agente WhatsApp (texto, voz, imagem, relatórios, educação financeira, CRUD via chat) | **Pendente** — dependem do backend Node.js |
+
+---
 
 ## Regras de Negócio — Status
 
 | RN | Descrição | Status |
 |---|---|---|
 | RN001 | Autenticação obrigatória | Implementado |
-| RN002 | E-mail e telefone únicos | Parcial (email pelo Firebase Auth; telefone por query Firestore antes de salvar — sem índice dedicado) |
+| RN002 | E-mail e telefone únicos | Parcial (email pelo Firebase Auth; telefone por query Firestore — sem índice dedicado) |
 | RN003 | Senha mínima 8 chars + letras e números | Implementado |
-| RN004 | Valor, categoria e data obrigatórios | Parcial |
+| RN004 | Título, valor, categoria e data obrigatórios; descrição e `dataVencimento` opcionais (apenas despesas) | Parcial (`dataVencimento` não está no modelo ainda; demais campos validados em `add_transaction_page.dart`) |
 | RN005 | Proibir valores negativos/zerados | Implementado (validação em `add_transaction_page.dart`) |
 | RN006 | Exclusão definitiva de conta | **Pendente** |
 | RN007 | Notificação 1 dia antes e no dia do vencimento | **Pendente** |
 | RN008 | Apenas 1 resumo diário por dia | **Pendente** |
-| RN009 | Saldo = Receitas − Despesas | Implementado (calculado em tempo real via `StreamBuilder` em `profile_page.dart` e `financial_header.dart`) |
-| RN010 | Limite = (valor gasto × 100) / valor limite | Implementado (`percent = gastoAtual / limitemax` em `limites_screen.dart`; exibido como barra de progresso e % no gráfico) |
+| RN009 | Saldo = Receitas − Despesas | Implementado (tempo real via `StreamBuilder` em `financial_header.dart` e `profile_page.dart`) |
+| RN010 | Limite = (valor gasto × 100) / valor limite | Implementado (`percent = gastoAtual / limitemax` em `limites_screen.dart`) |
 | RN011 | Saldo inicial inserido no cadastro | Implementado |
+
+---
+
+## Requisitos Não Funcionais — Status
+
+| RNF | Categoria | Descrição | Status |
+|---|---|---|---|
+| RNF001 | Usabilidade | Interface intuitiva, responsiva e de fácil navegação | Implementado |
+| RNF002 | Acessibilidade | Boas práticas de acessibilidade (contraste, leitura por voz, tamanho de fonte) | **Pendente** — sem `Semantics` |
+| RNF003 | Segurança | Senhas criptografadas; dados protegidos conforme LGPD | Parcial (Firebase Auth criptografa senhas; Vertex AI com retenção zero pendente de implementação) |
+| RNF004 | Compatibilidade | Android e iOS | Parcial (Android testado; iOS não validado em device real) |
+| RNF005 | Escalabilidade | Arquitetura que suporte crescimento de usuários | Parcial (Firestore escala; collection scan de telefone é O(n) — débito técnico) |
+| RNF006 | Confiabilidade | Integridade dos dados em caso de falha de conexão | Parcial (Firestore com cache offline; sem tratamento explícito de retry) |
+| RNF007 | Manutenibilidade | Código modular e documentado | Implementado (estrutura por features, interfaces e convenções no CLAUDE.md) |
 
 ---
 
 ## Débitos Técnicos Conhecidos
 
-1. **Testes parciais** — apenas `limite_model_test.dart` (serialização) e `transaction_model_test.dart`. Sem testes de widget ou integração.
-2. **Sem `Semantics`** — acessibilidade não implementada (RNF002).
-3. **`BuildContext` async gaps** em `profile_page.dart:211` e `:218` — avisos do linter pré-existentes.
-4. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, isso é aceitável no escopo do TCC.
-5. **Seletor de mês em `transactions_page.dart`** hardcoded com lista estática — não reflete meses reais das transações.
-6. **Unicidade de telefone via collection scan** — a query `where('phone', isEqualTo: phone)` percorre todos os documentos de `users`. Para escala, criar subcoleção `/phones/{numero}` com `{uid}` como valor (lookup O(1)). Aceitável no escopo do TCC.
-7. **Número WhatsApp do widget hardcoded em `main.dart`** — `HomeWidgetService.setWhatsappPhone('14155238886')` usa sandbox Twilio. Trocar para número de produção antes do lançamento.
+1. **Testes parciais** — `limite_model_test.dart`, `transaction_model_test.dart`, `profile_synthesis_utils_test.dart`, `transaction_repository_contract_test.dart` e 5 testes de widget para `TransactionTile`. Sem testes para `LimitNotificationController`. Sem testes de widget para páginas com Firebase (repositórios instanciados internamente).
+2. **Notificações in-memory apenas** — `LimitNotificationController` não persiste notificações; todas são perdidas ao fechar o app. Solução futura: salvar em `SharedPreferences` ou Firestore.
+3. **Acessibilidade ausente** — sem `Semantics` (RNF002).
+4. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, aceitável no escopo do TCC.
+5. **Unicidade de telefone via collection scan** — `where('phone', isEqualTo: phone)` percorre todos os documentos. Para escala: subcoleção `/phones/{numero}`. Aceitável no escopo do TCC.
+6. **`dataVencimento` ausente em `TransactionModel`** — RF007 prevê data de vencimento em despesas; campo ainda não existe no modelo nem na UI. Ver roadmap no Plano de Sprints.
+7. **Número WhatsApp do widget hardcoded em `main.dart`** — usa sandbox Twilio. Trocar para número de produção antes do lançamento.
 
 ---
 
 ## Plano de Sprints
 
-Detalhado em [`docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md`](docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md).  
-**Deadline:** 9 de junho de 2026 — 6 sprints semanais (28 abr – 8 jun).
+Detalhado em [`docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md`](docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md).
+
+- **Junho de 2026** — apresentação **intermediária** (qualificação). MVP funcional com os RFs de maior prioridade.
+- **Dezembro de 2026** — apresentação **final** com projeto completo e integração com agente WhatsApp.
+
+### Roadmap de `dataVencimento` (despesas com vencimento)
+
+**Até junho:**
+- Adicionar campo `dataVencimento` (opcional) em `TransactionModel` e na UI de criação de despesa.
+- Seção "Contas a Pagar" — lista de despesas com vencimento futuro ordenadas por data, com toggle **Pendente / Paga**.
+- Chip "Vence em breve" no `FinancialHeader` — quantas contas vencem nos próximos 7 dias. Habilita RF017/RN007.
+
+**Até dezembro:**
+- **Projeção de saldo futuro** — `saldo atual − despesas Pendentes com vencimento nos próximos X dias`. Exibido no dashboard a 7 e 30 dias.
+- Integração com agente WhatsApp (RF026) — agente responde projeções de saldo usando a mesma lógica.
 
 ---
 
-## Tecnologias Planejadas (ainda não integradas)
+## Tecnologias
 
-- **Node.js + PostgreSQL** — backend para o agente WhatsApp
-- **Gemini API** — IA para coach, categorização e resumos
-- **Twilio** — integração WhatsApp
+### Em uso
+
+| Pacote / Serviço | Uso |
+|---|---|
+| Flutter + Dart | Framework mobile |
+| Firebase Auth | Autenticação (email, Google, Apple) |
+| Cloud Firestore | Banco de dados em tempo real |
+| Twilio (sandbox) | Integração WhatsApp — número de produção pendente |
+
+### Planejadas (não integradas)
+
+| Tecnologia | Uso planejado |
+|---|---|
+| Node.js + PostgreSQL | Backend para o agente WhatsApp |
+| Gemini API | IA para coach, categorização e resumos |
+| Twilio (produção) | Integração WhatsApp com número real |
+| Heroku | Hospedagem do backend Node.js |
+| Vertex AI | Comunicação com Gemini com retenção zero de dados (LGPD) |
 
 <!-- code-review-graph MCP tools -->
 ## MCP Tools: code-review-graph

@@ -29,4 +29,16 @@ class TransactionRepository implements ITransactionRepository {
                 doc.data() as Map<String, dynamic>, doc.id))
             .toList());
   }
+
+  @override
+  Future<void> updateTransaction(String id, TransactionModel transaction) async {
+    if (_userId.isEmpty) throw Exception('Usuário não autenticado');
+    await _transacoesRef.doc(id).update(transaction.toMap());
+  }
+
+  @override
+  Future<void> deleteTransaction(String id) async {
+    if (_userId.isEmpty) throw Exception('Usuário não autenticado');
+    await _transacoesRef.doc(id).delete();
+  }
 }
