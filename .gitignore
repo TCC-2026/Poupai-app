@@ -17,9 +17,10 @@
 # Assets de prototipagem (não usados em produção)
 /assets/proto/
 
-# IDE — IntelliJ / Android Studio
+# IDE — IntelliJ / Android Studio / VS Code
 .idea/
 *.iml
+.vscode/
 
 # Flutter metadata
 .metadata
