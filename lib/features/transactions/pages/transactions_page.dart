@@ -507,7 +507,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 9),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF252525) : Colors.black.withValues(alpha: 0.06),
+        color: isDark ? AppColors.modalCardDark : Colors.black.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -515,9 +515,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
         children: [
           Text(
             label.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 8,
-              color: Color(0xFF666666),
+              color: isDark ? Colors.white38 : Colors.black38,
               letterSpacing: 0.4,
             ),
           ),
@@ -526,7 +526,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
             value,
             style: TextStyle(
               fontSize: 10,
-              color: isDark ? const Color(0xFFDDDDDD) : Colors.black87,
+              color: isDark ? Colors.white70 : Colors.black87,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -541,17 +541,17 @@ class _TransactionsPageState extends State<TransactionsPage> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 9),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF252525) : Colors.black.withValues(alpha: 0.06),
+        color: isDark ? AppColors.modalCardDark : Colors.black.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'DESCRIÇÃO',
             style: TextStyle(
               fontSize: 8,
-              color: Color(0xFF666666),
+              color: isDark ? Colors.white38 : Colors.black38,
               letterSpacing: 0.4,
             ),
           ),
@@ -562,7 +562,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               fontSize: 9,
               height: 1.4,
               color: hasDesc
-                  ? const Color(0xFFAAAAAA)
+                  ? (isDark ? Colors.white54 : Colors.black54)
                   : (isDark ? Colors.white24 : Colors.black26),
             ),
           ),
@@ -581,7 +581,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          color: isDark ? AppColors.modalSurfaceDark : Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -629,10 +629,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           children: [
                             Text(
                               tx.title.isNotEmpty ? tx.title : tx.category,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                                color: isDark ? Colors.white : AppColors.textPrimaryLight,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -674,7 +674,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         child: OutlinedButton(
                           onPressed: () => Navigator.pop(context),
                           style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Color(0xFF333333)),
+                            side: BorderSide(color: isDark ? Colors.white12 : Colors.black12),
                             foregroundColor: isDark ? Colors.white54 : Colors.black54,
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10)),
@@ -690,13 +690,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         flex: 2,
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => AddTransactionPage(transaction: tx),
-                              ),
-                            );
+                            final nav = Navigator.of(context);
+                            nav.pop();
+                            nav.push(MaterialPageRoute(
+                              builder: (_) => AddTransactionPage(transaction: tx),
+                            ));
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: color,

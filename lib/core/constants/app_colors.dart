@@ -7,6 +7,8 @@ class AppColors {
   static const Color surfaceDark = Color(0xFF1E293B);
   static const Color cardInput = Color(0xFF161B22);
   static const Color fieldBg = Color(0xFF151921);
+  static const Color modalSurfaceDark = Color(0xFF1E1E1E);
+  static const Color modalCardDark = Color(0xFF252525);
   static const Color textPrimaryDark = Colors.white;
   static const Color textSecondaryDark = Colors.white54;
   static const Color textTertiaryDark = Colors.white38;
