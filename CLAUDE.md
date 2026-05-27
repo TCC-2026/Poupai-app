@@ -45,14 +45,17 @@ lib/
 │   │   └── repositories/auth_repository.dart
 │   ├── dashboard/
 │   │   ├── models/financial_entry.dart # Modelo de entrada para o gráfico (data, income, expense)
-│   │   ├── pages/dashboard_page.dart   # Shell principal com 5 abas
+│   │   ├── pages/dashboard_page.dart   # Shell principal com 5 abas; instancia LimitNotificationController e roteia onNotificationTap → destacarLimite
 │   │   └── widgets/
-│   │       ├── financial_header.dart   # Header com saudação, saldo ocultável e indicadores do mês
+│   │       ├── financial_header.dart   # Header com saudação, saldo, sino de notificações (badge + bottom sheet)
 │   │       ├── financial_bar_chart.dart # Gráfico de barras receitas vs despesas (fl_chart)
 │   │       └── recent_transactions_section.dart  # Gráfico + últimas transações
 │   ├── limits/
-│   │   ├── models/limite_model.dart         # Modelo de limite (tipo, limitemax, periodo YYYY-MM)
-│   │   ├── pages/limites_screen.dart        # Tela de limites: lista + gráfico donut, CRUD, clonagem de mês
+│   │   ├── models/limite_model.dart              # Modelo de limite (tipo, limitemax, periodo YYYY-MM)
+│   │   ├── models/limit_notification.dart        # Modelo de notificação in-memory (id, limiteId, title, message, isRead)
+│   │   ├── controllers/
+│   │   │   └── limit_notification_controller.dart  # ChangeNotifier — detecta limite ≥80% e emite notificações in-memory
+│   │   ├── pages/limites_screen.dart             # Lista + donut, CRUD, clonagem, destacarLimite(id) via notificação
 │   │   └── repositories/limites_repository.dart  # Firestore CRUD + stream combinado limites+gastos
 │   ├── transactions/
 │   │   ├── models/transaction_model.dart   # Modelo de transação (TransactionType enum, titulo obrigatório, dataVencimento opcional — apenas despesas)
@@ -86,6 +89,9 @@ lib/
 - **Guard de double-submit:** Usar flag `_isSaving` local para desabilitar botão durante operações assíncronas. Em modais com `StatefulBuilder`, o flag deve ser local à função (não campo da classe).
 - **Dashboard — botão voltar do sistema:** Abre `AlertDialog` "Sair do app?"; confirmar chama `SystemNavigator.pop()`.
 - **Limites por categoria:** Coleção `/users/{uid}/limites` com campos `tipo`, `limitemax`, `periodo` (formato `YYYY-MM`). `LimitesRepository._combineLatest` combina streams de limites e transações em memória, evitando índice Firestore composto.
+- **Notificações in-app de limite:** `LimitNotificationController` (ChangeNotifier) recebe `List<LimiteModel>` e `List<TransactionModel>` via `checkLimitsCapacity()`, filtra por categoria **e** por `limite.periodo`, e gera uma `LimitNotification` quando o gasto ≥ 80% do limite. Estado puramente in-memory — perdido ao reiniciar o app. ID da notificação = `'${limiteId}_${periodo}'` para evitar colisões e deduplicar por período. `checkLimitsCapacity` é sempre chamado via `addPostFrameCallback` para não acionar `notifyListeners()` durante a fase de build.
+- **Sino de notificações no header:** `FinancialHeader` exibe ícone com badge de contagem de não-lidas. Toque abre `ModalBottomSheet` com lista de notificações; tap em item marca como lida e navega para a aba Limites via `onNotificationTap(limiteId)`.
+- **Navegação notificação → limite:** `_onNotificationTapped` em `_DashboardPageState` muda `_currentIndex` para 2 e chama `_limitesKey.currentState?.destacarLimite(limiteId)` via `addPostFrameCallback`. `destacarLimite` força modo lista, aplica pulse animation no card por 3 s e rola o `ListView` até o item via `ScrollController.animateTo`.
 - **Home Widget Android:** `CustomHomeWidget.kt` lê `balance_summary` e `whatsapp_phone` via plugin `home_widget`. Número do WhatsApp configurado em `main.dart` — trocar para produção antes do lançamento.
 - **Recuperação de senha:** `ForgotPasswordPage` + `ForgotPasswordController`. Integra com `FirebaseAuth.sendPasswordResetEmail`. Rota `AppRoutes.forgotPassword`.
 - **Edição/exclusão de transações:** `TransactionTile` é `StatefulWidget` com `AnimationController` para swipe. Sem callbacks (`onEdit`/`onDelete` null) → swipe desabilitado (dashboard inalterado). `peek: true` dispara hint animation automática ao entrar na tela Extratos pela primeira vez (flag `extratos_swipe_hint_shown` em `SharedPreferences`).
@@ -139,7 +145,7 @@ lib/
 | RF014 | Busca por período/item | Implementado |
 | RF015 | Categorização automática via IA | **Pendente** |
 | RF016 | Agente IA via WhatsApp | **Pendente** (aba IA Coach é placeholder) |
-| RF017/RF018 | Notificações de vencimento e gastos | **Pendente** |
+| RF017/RF018 | Notificações de vencimento e gastos | Parcial (RF018: alerta in-app quando gasto atinge ≥80% do limite por categoria/mês — `LimitNotificationController`; RF017: notificação de vencimento ainda pendente) |
 | RF019 | Indicadores financeiros (Selic, IPCA) | **Pendente** |
 | RF020 | Síntese de dados no perfil | Implementado (`profile_page.dart` + `profile_synthesis_utils.dart`: card com saldo, receitas/despesas, toggle mês/ano, ícone de visibilidade) |
 | RF021 | Configurar limite de gastos sugerido pela IA | **Pendente** (CRUD manual está no RF008; RF021 depende de RF015) |
@@ -182,12 +188,13 @@ lib/
 
 ## Débitos Técnicos Conhecidos
 
-1. **Testes parciais** — `limite_model_test.dart`, `transaction_model_test.dart`, `profile_synthesis_utils_test.dart`, `transaction_repository_contract_test.dart` e 5 testes de widget para `TransactionTile`. Sem testes de widget para páginas com Firebase (repositórios instanciados internamente).
-2. **Acessibilidade ausente** — sem `Semantics` (RNF002).
-3. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, aceitável no escopo do TCC.
-4. **Unicidade de telefone via collection scan** — `where('phone', isEqualTo: phone)` percorre todos os documentos. Para escala: subcoleção `/phones/{numero}`. Aceitável no escopo do TCC.
-5. **`dataVencimento` ausente em `TransactionModel`** — RF007 prevê data de vencimento em despesas; campo ainda não existe no modelo nem na UI. Ver roadmap no Plano de Sprints.
-6. **Número WhatsApp do widget hardcoded em `main.dart`** — usa sandbox Twilio. Trocar para número de produção antes do lançamento.
+1. **Testes parciais** — `limite_model_test.dart`, `transaction_model_test.dart`, `profile_synthesis_utils_test.dart`, `transaction_repository_contract_test.dart` e 5 testes de widget para `TransactionTile`. Sem testes para `LimitNotificationController`. Sem testes de widget para páginas com Firebase (repositórios instanciados internamente).
+2. **Notificações in-memory apenas** — `LimitNotificationController` não persiste notificações; todas são perdidas ao fechar o app. Solução futura: salvar em `SharedPreferences` ou Firestore.
+3. **Acessibilidade ausente** — sem `Semantics` (RNF002).
+4. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, aceitável no escopo do TCC.
+5. **Unicidade de telefone via collection scan** — `where('phone', isEqualTo: phone)` percorre todos os documentos. Para escala: subcoleção `/phones/{numero}`. Aceitável no escopo do TCC.
+6. **`dataVencimento` ausente em `TransactionModel`** — RF007 prevê data de vencimento em despesas; campo ainda não existe no modelo nem na UI. Ver roadmap no Plano de Sprints.
+7. **Número WhatsApp do widget hardcoded em `main.dart`** — usa sandbox Twilio. Trocar para número de produção antes do lançamento.
 
 ---
 
