@@ -505,10 +505,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   Widget _infoCard(String label, String value, bool isDark) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 9),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
       decoration: BoxDecoration(
         color: isDark ? AppColors.modalCardDark : Colors.black.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -516,16 +516,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
           Text(
             label.toUpperCase(),
             style: TextStyle(
-              fontSize: 8,
+              fontSize: 10,
               color: isDark ? Colors.white38 : Colors.black38,
               letterSpacing: 0.4,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           Text(
             value,
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 13,
               color: isDark ? Colors.white70 : Colors.black87,
               fontWeight: FontWeight.w600,
             ),
@@ -539,10 +539,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final hasDesc = description.isNotEmpty;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 9),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
       decoration: BoxDecoration(
         color: isDark ? AppColors.modalCardDark : Colors.black.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -550,16 +550,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
           Text(
             'DESCRIÇÃO',
             style: TextStyle(
-              fontSize: 8,
+              fontSize: 10,
               color: isDark ? Colors.white38 : Colors.black38,
               letterSpacing: 0.4,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           Text(
             hasDesc ? description : 'Sem descrição',
             style: TextStyle(
-              fontSize: 9,
+              fontSize: 13,
               height: 1.4,
               color: hasDesc
                   ? (isDark ? Colors.white54 : Colors.black54)
@@ -589,7 +589,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
           children: [
             // Header colorido
             Container(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.18),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -598,9 +598,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 children: [
                   Center(
                     child: Container(
-                      width: 32,
-                      height: 3,
-                      margin: const EdgeInsets.only(bottom: 12),
+                      width: 36,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
                         color: color.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(2),
@@ -610,19 +610,19 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   Row(
                     children: [
                       Container(
-                        width: 46,
-                        height: 46,
+                        width: 56,
+                        height: 56,
                         decoration: BoxDecoration(
                           color: color.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(13),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         child: Icon(
                           AppCategories.allCategories[tx.category] ?? Icons.category,
                           color: color,
-                          size: 22,
+                          size: 28,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -630,17 +630,17 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             Text(
                               tx.title.isNotEmpty ? tx.title : tx.category,
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: isDark ? Colors.white : AppColors.textPrimaryLight,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 5),
                             Text(
                               '${isIncome ? '+ ' : '- '}${CurrencyFormatter.format(tx.value)}',
                               style: TextStyle(
-                                fontSize: 17,
+                                fontSize: 22,
                                 fontWeight: FontWeight.w800,
                                 color: color,
                               ),
@@ -655,37 +655,38 @@ class _TransactionsPageState extends State<TransactionsPage> {
             ),
             // Body
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
               child: Column(
                 children: [
                   Row(
                     children: [
                       Expanded(child: _infoCard('Data', _formatDate(tx.date), isDark)),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       Expanded(child: _infoCard('Categoria', tx.category, isDark)),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  _descriptionCard(tx.description, isDark),
                   const SizedBox(height: 8),
+                  _descriptionCard(tx.description, isDark),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.pop(context),
                           style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             side: BorderSide(color: isDark ? Colors.white12 : Colors.black12),
                             foregroundColor: isDark ? Colors.white54 : Colors.black54,
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10)),
+                                borderRadius: BorderRadius.circular(12)),
                           ),
                           child: const Text(
                             'Fechar',
-                            style: TextStyle(fontSize: 13),
+                            style: TextStyle(fontSize: 14),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       Expanded(
                         flex: 2,
                         child: ElevatedButton.icon(
@@ -697,16 +698,17 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             ));
                           },
                           style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             backgroundColor: color,
                             foregroundColor: Colors.black,
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10)),
+                                borderRadius: BorderRadius.circular(12)),
                           ),
-                          icon: const Icon(Icons.edit_outlined, size: 14),
+                          icon: const Icon(Icons.edit_outlined, size: 18),
                           label: const Text(
                             'Editar',
                             style: TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w700),
+                                fontSize: 14, fontWeight: FontWeight.w700),
                           ),
                         ),
                       ),
