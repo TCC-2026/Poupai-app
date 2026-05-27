@@ -30,7 +30,7 @@ lib/
 │       ├── app_input_field.dart
 │       ├── app_card.dart
 │       ├── app_back_button.dart
-│       ├── transaction_tile.dart       # StatefulWidget com swipe-to-reveal (onEdit/onDelete/peek); sem callbacks = comportamento atual
+│       ├── transaction_tile.dart       # StatefulWidget com swipe-to-reveal (onEdit/onDelete/onTap/peek); sem callbacks = comportamento atual
 │       └── theme_toggle_button.dart
 ├── features/
 │   ├── auth/
@@ -45,7 +45,7 @@ lib/
 │   │   └── repositories/auth_repository.dart
 │   ├── dashboard/
 │   │   ├── models/financial_entry.dart # Modelo de entrada para o gráfico (data, income, expense)
-│   │   ├── pages/dashboard_page.dart   # Shell principal com 5 abas; instancia LimitNotificationController e roteia onNotificationTap → destacarLimite
+│   │   ├── pages/dashboard_page.dart   # Shell principal com 5 abas; GlobalKey<LimitesScreenState> e GlobalKey<TransactionsPageState>; onTap do tab Extratos dispara showSwipeHint()
 │   │   └── widgets/
 │   │       ├── financial_header.dart   # Header com saudação, saldo, sino de notificações (badge + bottom sheet)
 │   │       ├── financial_bar_chart.dart # Gráfico de barras receitas vs despesas (fl_chart)
@@ -61,7 +61,7 @@ lib/
 │   │   ├── models/transaction_model.dart   # Modelo de transação (TransactionType enum, titulo obrigatório, dataVencimento opcional — apenas despesas)
 │   │   ├── pages/
 │   │   │   ├── add_transaction_page.dart  # Criação e edição unificadas; aceita `TransactionModel?` opcional
-│   │   │   └── transactions_page.dart     # Swipe-to-edit/delete com peek animation (SharedPreferences)
+│   │   │   └── transactions_page.dart     # State público (TransactionsPageState); swipe-to-edit/delete; onTap abre bottom sheet de detalhe; showSwipeHint() acionado pelo dashboard na 1ª visita da sessão
 │   │   └── repositories/transaction_repository.dart
 │   └── profile/
 │       ├── pages/profile_page.dart
@@ -94,7 +94,9 @@ lib/
 - **Navegação notificação → limite:** `_onNotificationTapped` em `_DashboardPageState` muda `_currentIndex` para 2 e chama `_limitesKey.currentState?.destacarLimite(limiteId)` via `addPostFrameCallback`. `destacarLimite` força modo lista, aplica pulse animation no card por 3 s e rola o `ListView` até o item via `ScrollController.animateTo`.
 - **Home Widget Android:** `CustomHomeWidget.kt` lê `balance_summary` e `whatsapp_phone` via plugin `home_widget`. Número do WhatsApp configurado em `main.dart` — trocar para produção antes do lançamento.
 - **Recuperação de senha:** `ForgotPasswordPage` + `ForgotPasswordController`. Integra com `FirebaseAuth.sendPasswordResetEmail`. Rota `AppRoutes.forgotPassword`.
-- **Edição/exclusão de transações:** `TransactionTile` é `StatefulWidget` com `AnimationController` para swipe. Sem callbacks (`onEdit`/`onDelete` null) → swipe desabilitado (dashboard inalterado). `peek: true` dispara hint animation automática ao entrar na tela Extratos pela primeira vez (flag `extratos_swipe_hint_shown` em `SharedPreferences`).
+- **Edição/exclusão de transações:** `TransactionTile` é `StatefulWidget` com `AnimationController` para swipe. Sem callbacks (`onEdit`/`onDelete`/`onTap` null) → swipe desabilitado (dashboard inalterado). `peek: true` dispara hint animation (wiggle esquerda→direita→centro, ~620ms) mostrando ambos os lados.
+- **Detail bottom sheet de transação:** `onTap` no `TransactionTile` da tela Extratos abre `ModalBottomSheet` com cabeçalho colorido (valor, categoria, ícone) e cards de data, categoria, descrição. Botões "Fechar" e "Editar" no rodapé.
+- **Hint de swipe (session-based):** `_DashboardPageState` usa `GlobalKey<TransactionsPageState>` e flag estática `_extratosHintShown`. No primeiro `onTap` no tab Extratos da sessão, chama `showSwipeHint()` via `addPostFrameCallback`. `SharedPreferences` removido — hint reseta a cada abertura do app. Padrão idêntico ao `_limitesKey`/`destacarLimite`.
 - **Formulário unificado (criar/editar):** `AddTransactionPage` aceita `TransactionModel? transaction`. Se preenchido → modo edição: campos pré-carregados, toggle de tipo bloqueado (`IgnorePointer` + `Opacity(0.45)`), chama `updateTransaction`. Sem parâmetro → modo criação normal.
 - **Grid de categorias:** 4 colunas (`crossAxisCount: 4`, `childAspectRatio: 0.85`, ícone 22px, texto 9px) em ambos os modos de `AddTransactionPage`.
 
@@ -124,7 +126,6 @@ lib/
 | `home_widget` | Widget Android na tela inicial |
 | `intl` | Formatação de moeda e datas |
 | `google_fonts` | Tipografia |
-| `shared_preferences` | Flag de peek animation (`extratos_swipe_hint_shown`) |
 
 ---
 
