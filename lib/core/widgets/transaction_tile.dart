@@ -35,7 +35,7 @@ class _TransactionTileState extends State<TransactionTile>
   Animation<double>? _currentAnim;
   double _offsetX = 0.0;
 
-  bool get _swipeEnabled => widget.onEdit != null || widget.onDelete != null;
+  bool get _swipeEnabled => widget.onEdit != null || widget.onDelete != null || widget.onTap != null;
   bool get _editEnabled => widget.onEdit != null;
   bool get _deleteEnabled => widget.onDelete != null;
 
