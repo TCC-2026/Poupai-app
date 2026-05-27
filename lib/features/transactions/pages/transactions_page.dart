@@ -465,6 +465,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
           key: ValueKey(tx.id),
           transaction: tx,
           peek: shouldPeek,
+          onTap: () => _showTransactionDetail(context, tx),
           onEdit: () => Navigator.push(
             context,
             MaterialPageRoute(
@@ -492,5 +493,233 @@ class _TransactionsPageState extends State<TransactionsPage> {
       'JUL.', 'AGO.', 'SET.', 'OUT.', 'NOV.', 'DEZ.'
     ];
     return months[month - 1];
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.',
+      'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'
+    ];
+    return '${date.day.toString().padLeft(2, '0')} ${months[date.month - 1]} ${date.year}';
+  }
+
+  Widget _infoCard(String label, String value, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 9),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF252525) : Colors.black.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: const TextStyle(
+              fontSize: 8,
+              color: Color(0xFF666666),
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 10,
+              color: isDark ? const Color(0xFFDDDDDD) : Colors.black87,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _descriptionCard(String description, bool isDark) {
+    final hasDesc = description.isNotEmpty;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 9),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF252525) : Colors.black.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'DESCRIÇÃO',
+            style: TextStyle(
+              fontSize: 8,
+              color: Color(0xFF666666),
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            hasDesc ? description : 'Sem descrição',
+            style: TextStyle(
+              fontSize: 9,
+              height: 1.4,
+              color: hasDesc
+                  ? const Color(0xFFAAAAAA)
+                  : (isDark ? Colors.white24 : Colors.black26),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showTransactionDetail(BuildContext context, TransactionModel tx) {
+    final isIncome = tx.type == TransactionType.income;
+    final color = isIncome ? AppColors.positive : AppColors.negative;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Header colorido
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.18),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Column(
+                children: [
+                  Center(
+                    child: Container(
+                      width: 32,
+                      height: 3,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(
+                          AppCategories.allCategories[tx.category] ?? Icons.category,
+                          color: color,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tx.title.isNotEmpty ? tx.title : tx.category,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${isIncome ? '+ ' : '- '}${CurrencyFormatter.format(tx.value)}',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: color,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            // Body
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: _infoCard('Data', _formatDate(tx.date), isDark)),
+                      const SizedBox(width: 6),
+                      Expanded(child: _infoCard('Categoria', tx.category, isDark)),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  _descriptionCard(tx.description, isDark),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Color(0xFF333333)),
+                            foregroundColor: isDark ? Colors.white54 : Colors.black54,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                          ),
+                          child: const Text(
+                            'Fechar',
+                            style: TextStyle(fontSize: 13),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => AddTransactionPage(transaction: tx),
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: color,
+                            foregroundColor: Colors.black,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.edit_outlined, size: 14),
+                          label: const Text(
+                            'Editar',
+                            style: TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
