@@ -185,13 +185,20 @@ class _SignupPageState extends State<SignupPage> {
     );
   }
 
-  Widget _buildStepHeader(BuildContext context, String emoji, String title, String subtitle) {
+  Widget _buildStepHeader(BuildContext context, IconData icon, String title, String subtitle) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(emoji, style: const TextStyle(fontSize: 32)),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, color: AppColors.primary, size: 28),
+        ),
         const SizedBox(height: 16),
         Text(
           title,
@@ -218,7 +225,7 @@ class _SignupPageState extends State<SignupPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildStepHeader(context, '👋', 'Como você quer ser chamado?', 'Vamos personalizar sua experiência'),
+          _buildStepHeader(context, Icons.waving_hand_outlined, 'Como você quer ser chamado?', 'Vamos personalizar sua experiência'),
           AppInputField(
             controller: _controller.nameController,
             hintText: 'Ex: João, Maria, Carlos...',
@@ -272,7 +279,7 @@ class _SignupPageState extends State<SignupPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildStepHeader(context, '📧', 'Qual é o seu e-mail?', 'Usaremos para criar seu acesso seguro'),
+          _buildStepHeader(context, Icons.email_outlined, 'Qual é o seu e-mail?', 'Usaremos para criar seu acesso seguro'),
           AppInputField(
             controller: _controller.emailController,
             hintText: 'seuemail@exemplo.com',
@@ -296,7 +303,7 @@ class _SignupPageState extends State<SignupPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildStepHeader(context, '📱', 'Seu número de celular', 'Para recuperar sua conta se precisar'),
+          _buildStepHeader(context, Icons.phone_android_outlined, 'Seu número de celular', 'Para recuperar sua conta se precisar'),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -504,7 +511,7 @@ class _SignupPageState extends State<SignupPage> {
     if (_controller.hasSymbol) criteriaMet++;
 
     if (criteriaMet == 4) {
-      strengthText = 'Forte 💪';
+      strengthText = 'Forte';
       strengthColor = AppColors.positive;
       progress = 1.0;
     } else if (criteriaMet >= 2) {
@@ -524,7 +531,7 @@ class _SignupPageState extends State<SignupPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildStepHeader(context, '🛡️', 'Crie uma senha forte', 'Sua segurança é nossa prioridade 🔒'),
+          _buildStepHeader(context, Icons.shield_outlined, 'Crie uma senha forte', 'Sua segurança é nossa prioridade'),
           AppInputField(
             controller: _controller.passwordController,
             hintText: 'Mínimo 8 caracteres',
@@ -638,7 +645,7 @@ class _SignupPageState extends State<SignupPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildStepHeader(context, '🔑', 'Confirme sua senha', 'Repita a senha para garantir que está correta'),
+          _buildStepHeader(context, Icons.key_outlined, 'Confirme sua senha', 'Repita a senha para garantir que está correta'),
           AppInputField(
             controller: _controller.confirmPasswordController,
             hintText: 'Digite a senha novamente',
@@ -659,7 +666,7 @@ class _SignupPageState extends State<SignupPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildStepHeader(context, '💰', 'Saldo inicial', 'Quanto você tem disponível hoje para começar?'),
+          _buildStepHeader(context, Icons.savings_outlined, 'Saldo inicial', 'Quanto você tem disponível hoje para começar?'),
           AppInputField(
             controller: _controller.balanceController,
             hintText: '0,00',
