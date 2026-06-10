@@ -18,10 +18,11 @@ class AuthRepository implements IAuthRepository {
   @override
   Future<UserCredential> signInWithGoogle() async {
     try {
-      // Inicia o fluxo de autenticação interativo
+      if (kIsWeb) {
+        return await _firebaseAuth.signInWithPopup(GoogleAuthProvider());
+      }
+
       final googleUser = await _googleSignIn.authenticate();
-      
-      // Obtém os detalhes de autenticação
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
 
       final idToken = googleAuth.idToken;
@@ -29,9 +30,7 @@ class AuthRepository implements IAuthRepository {
         throw 'Não foi possível obter o token do Google. Tente novamente.';
       }
 
-      // Cria a credencial para o Firebase
       final AuthCredential credential = GoogleAuthProvider.credential(idToken: idToken);
-
       return await _firebaseAuth.signInWithCredential(credential);
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
