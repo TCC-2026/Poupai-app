@@ -56,7 +56,6 @@ class _DashboardPageState extends State<DashboardPage> {
           }
         },
       ),
-      const Center(child: Text("IA Coach")),
       const ProfilePage(),
     ];
   }
@@ -157,7 +156,6 @@ class _DashboardPageState extends State<DashboardPage> {
             BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: "Início"),
             BottomNavigationBarItem(icon: Icon(Icons.sync_alt), label: "Extratos"),
             BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_outlined), activeIcon: Icon(Icons.account_balance_wallet), label: "Limites"),
-            BottomNavigationBarItem(icon: Icon(Icons.auto_awesome_outlined), activeIcon: Icon(Icons.auto_awesome), label: "IA"),
             BottomNavigationBarItem(icon: Icon(Icons.person_outline), activeIcon: Icon(Icons.person), label: "Perfil"),
           ],
         ),
