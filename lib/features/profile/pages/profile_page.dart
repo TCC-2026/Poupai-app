@@ -369,15 +369,6 @@ class _ProfilePageState extends State<ProfilePage> {
 
                 _buildSectionTitle('CONTA', secondaryTextColor),
                 _buildMenuTile(
-                  icon: Icons.credit_card,
-                  title: 'Dados Bancários',
-                  subtitle: 'Gerencie suas contas',
-                  iconColor: Colors.tealAccent,
-                  cardColor: cardColor,
-                  primaryTextColor: primaryTextColor,
-                  secondaryTextColor: secondaryTextColor,
-                ),
-                _buildMenuTile(
                   icon: Icons.notifications_none,
                   title: 'Notificações',
                   subtitle: 'Alertas e lembretes',
@@ -391,15 +382,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   title: 'Segurança',
                   subtitle: 'Senha e autenticação',
                   iconColor: Colors.blueAccent,
-                  cardColor: cardColor,
-                  primaryTextColor: primaryTextColor,
-                  secondaryTextColor: secondaryTextColor,
-                ),
-                _buildMenuTile(
-                  icon: Icons.fingerprint,
-                  title: 'Biometria',
-                  subtitle: 'Login por digital',
-                  iconColor: Colors.amberAccent,
                   cardColor: cardColor,
                   primaryTextColor: primaryTextColor,
                   secondaryTextColor: secondaryTextColor,
@@ -418,15 +400,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   primaryTextColor: primaryTextColor,
                   secondaryTextColor: secondaryTextColor,
                   accentColor: accentGreen,
-                ),
-                _buildMenuTile(
-                  icon: Icons.star_border,
-                  title: 'Poupaí Pro',
-                  subtitle: 'Recursos premium',
-                  iconColor: Colors.orangeAccent,
-                  cardColor: cardColor,
-                  primaryTextColor: primaryTextColor,
-                  secondaryTextColor: secondaryTextColor,
                 ),
 
                 const SizedBox(height: 24),

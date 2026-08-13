@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../repositories/auth_repository.dart';
 import '../../../core/constants/app_colors.dart';
@@ -57,29 +58,6 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final userCredential = await _authRepository.signInWithGoogle();
       
-      if (userCredential.user != null && mounted) {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          AppRoutes.dashboard,
-          (route) => false,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        _showErrorSnackBar(e.toString());
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
-  }
-
-  Future<void> _handleAppleLogin() async {
-    setState(() => _isLoading = true);
-
-    try {
-      final userCredential = await _authRepository.signInWithApple();
       if (userCredential.user != null && mounted) {
         Navigator.pushNamedAndRemoveUntil(
           context,
@@ -172,26 +150,10 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 32),
               _buildDivider(),
               const SizedBox(height: 32),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildSocialButton(
-                      icon: Icons.account_circle,
-                      iconColor: Colors.blue,
-                      label: "Google",
-                      onTap: _handleGoogleLogin,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _buildSocialButton(
-                      icon: Icons.apple,
-                      iconColor: isDark ? Colors.white : Colors.black,
-                      label: "Apple",
-                      onTap: _handleAppleLogin,
-                    ),
-                  ),
-                ],
+              _buildSocialButton(
+                icon: const _GoogleLogo(size: 22),
+                label: "Entrar com Google",
+                onTap: _handleGoogleLogin,
               ),
               const SizedBox(height: 60),
               Center(
@@ -287,8 +249,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Widget _buildSocialButton({
-    required IconData icon,
-    required Color iconColor,
+    required Widget icon,
     required String label,
     required VoidCallback onTap,
   }) {
@@ -307,7 +268,7 @@ class _LoginPageState extends State<LoginPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: iconColor, size: 24),
+            icon,
             const SizedBox(width: 12),
             Text(
               label,
@@ -321,4 +282,71 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
   }
+}
+
+class _GoogleLogo extends StatelessWidget {
+  const _GoogleLogo({this.size = 24});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _GoogleGPainter()),
+    );
+  }
+}
+
+class _GoogleGPainter extends CustomPainter {
+  static const _blue = Color(0xFF4285F4);
+  static const _red = Color(0xFFEA4335);
+  static const _yellow = Color(0xFFFBBC05);
+  static const _green = Color(0xFF34A853);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width * 0.42;
+    final strokeWidth = size.width * 0.16;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    final arcPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.butt;
+
+    // Red — bottom right (~30° to 80°)
+    arcPaint.color = _red;
+    canvas.drawArc(rect, math.pi / 6, 5 * math.pi / 18, false, arcPaint);
+
+    // Yellow — bottom (~80° to 140°)
+    arcPaint.color = _yellow;
+    canvas.drawArc(rect, 4 * math.pi / 9, 5 * math.pi / 18, false, arcPaint);
+
+    // Green — left (~140° to 200°)
+    arcPaint.color = _green;
+    canvas.drawArc(rect, 13 * math.pi / 18, 5 * math.pi / 18, false, arcPaint);
+
+    // Blue — top through upper right (~200° to 330°)
+    arcPaint.color = _blue;
+    canvas.drawArc(rect, math.pi, 5 * math.pi / 6, false, arcPaint);
+
+    // Blue horizontal bar (middle, extending right from center)
+    final barPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = _blue;
+    canvas.drawRect(
+      Rect.fromLTRB(
+        center.dx,
+        center.dy - strokeWidth / 2,
+        center.dx + radius - strokeWidth * 0.1,
+        center.dy + strokeWidth / 2,
+      ),
+      barPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

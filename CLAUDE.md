@@ -78,7 +78,8 @@ lib/
 - **Camadas:** Pages (UI) → Controllers (lógica de formulário) → Repositories (Firestore/Firebase) → Services (utilitários cross-cutting).
 - **Interfaces:** `IAuthRepository` e `ITransactionRepository` em `core/interfaces/`. Repositories concretos implementam essas interfaces.
 - **Banco de dados:** Cloud Firestore. Estrutura: `/users/{uid}/transacoes` (coleção única com campo `type: 'income' | 'expense'`).
-- **Autenticação:** Firebase Auth — email/senha, Google Sign-In, Apple Sign-In.
+- **Autenticação:** Firebase Auth — email/senha, Google Sign-In. Apple Sign-In removido da UI (botão retirado na branch `fix/ajustes-apresentacao`).
+- **Google Sign-In web vs mobile:** `AuthRepository.signInWithGoogle()` usa `kIsWeb` para bifurcar: web → `FirebaseAuth.signInWithPopup(GoogleAuthProvider())`; mobile → fluxo `google_sign_in` (`_googleSignIn.authenticate()`). O Web Client ID fica em `web/index.html` via meta tag `google-signin-client_id`. Nunca usar `GoogleSignIn.authenticate()` no web — é API exclusivamente mobile.
 - **Configuração Android:** `android/app/google-services.json` commitado no repositório (privado). Não remover — necessário para Google Sign-In e Firebase.
 - **Roteamento:** Centralizado em `core/navigation/app_routes.dart`. Usar sempre `AppRoutes.<constante>` nas navegações nomeadas. Para telas sem rota nomeada (ex: `AddTransactionPage`), usar `MaterialPageRoute` diretamente.
 - **themeController:** Singleton em `core/services/theme_controller.dart`. Nunca importar de `main.dart`.
