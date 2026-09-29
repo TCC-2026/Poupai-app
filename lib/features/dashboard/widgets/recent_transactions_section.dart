@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/transaction_tile.dart';
 import '../../transactions/models/transaction_model.dart';
-import 'financial_bar_chart.dart';
+import 'spending_summary_card.dart';
 
 class RecentTransactionsSection extends StatelessWidget {
   final List<TransactionModel> transactions;
@@ -25,18 +25,7 @@ class RecentTransactionsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.bar_chart, color: AppColors.primary, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                "Receitas vs Despesas",
-                style: TextStyle(color: onSurface, fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-          const SizedBox(height: 15),
-          FinancialBarChart(transactions: allTransactions),
+          SpendingSummaryCard(transactions: allTransactions),
           const SizedBox(height: 25),
           Row(
             children: [
