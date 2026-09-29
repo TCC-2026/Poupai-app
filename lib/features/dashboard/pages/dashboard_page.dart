@@ -205,14 +205,6 @@ class _HomeContent extends StatelessWidget {
               (sum, tx) => tx.type == TransactionType.income ? sum + tx.value : sum - tx.value,
             );
 
-            final now = DateTime.now();
-            final income = transactions
-                .where((tx) => tx.type == TransactionType.income && tx.date.year == now.year && tx.date.month == now.month)
-                .fold<double>(0, (sum, tx) => sum + tx.value);
-            final expenses = transactions
-                .where((tx) => tx.type == TransactionType.expense && tx.date.year == now.year && tx.date.month == now.month)
-                .fold<double>(0, (sum, tx) => sum + tx.value);
-
             // Só mostra loading se ainda estiver carregando as transações iniciais
             if (txSnapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
@@ -223,8 +215,6 @@ class _HomeContent extends StatelessWidget {
                 children: [
                   FinancialHeader(
                     user: user,
-                    receitas: income,
-                    despesas: expenses,
                     saldoTotal: balance,
                     notificationController: notificationController,
                     onNotificationTap: onNotificationTap,
