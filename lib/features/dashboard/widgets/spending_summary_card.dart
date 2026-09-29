@@ -53,6 +53,7 @@ class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
 
     final textSecondary = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
     final textTertiary = isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight.withValues(alpha: 0.6);
+    final gridColor = isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06);
 
     final String title;
     final double total;
@@ -108,6 +109,11 @@ class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark
+              ? AppColors.primary.withValues(alpha: 0.2)
+              : AppColors.primary.withValues(alpha: 0.1),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,21 +172,28 @@ class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
               Expanded(
                 child: SizedBox(
                   height: 160,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: bars.map((bar) => Expanded(
-                      child: _buildBarColumn(bar, axisTop, textTertiary),
-                    )).toList(),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: Container(height: 1, color: gridColor),
+                      ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: bars.map((bar) => Expanded(
+                          child: _buildBarColumn(bar, axisTop, textTertiary),
+                        )).toList(),
+                      ),
+                    ],
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 24),
-                child: Text(
-                  'R\$ ${axisTop.toInt()}',
-                  style: GoogleFonts.inter(color: textTertiary, fontSize: 11),
-                ),
+              Text(
+                'R\$ ${axisTop.toInt()}',
+                style: GoogleFonts.inter(color: textTertiary, fontSize: 11),
               ),
             ],
           ),

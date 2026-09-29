@@ -135,7 +135,7 @@ class _FinancialHeaderState extends State<FinancialHeader> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildUserInfo(textPrimary, textSecondary),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           _buildMainCard(isDark, cardBg, textPrimary, textSecondary),
         ],
       ),
