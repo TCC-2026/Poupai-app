@@ -99,6 +99,7 @@ lib/
 - **Detail bottom sheet de transação:** `onTap` no `TransactionTile` da tela Extratos abre `ModalBottomSheet` com cabeçalho colorido (valor, categoria, ícone) e cards de data, categoria, descrição. Botões "Fechar" e "Editar" no rodapé.
 - **Hint de swipe (session-based):** `_DashboardPageState` usa `GlobalKey<TransactionsPageState>` e flag estática `_extratosHintShown`. No primeiro `onTap` no tab Extratos da sessão, chama `showSwipeHint()` via `addPostFrameCallback`. `SharedPreferences` removido — hint reseta a cada abertura do app. Padrão idêntico ao `_limitesKey`/`destacarLimite`.
 - **Formulário unificado (criar/editar):** `AddTransactionPage` aceita `TransactionModel? transaction`. Se preenchido → modo edição: campos pré-carregados, toggle de tipo bloqueado (`IgnorePointer` + `Opacity(0.45)`), chama `updateTransaction`. Sem parâmetro → modo criação normal.
+- **Exclusão definitiva de conta (RF005/RN006):** item "Excluir Conta" na seção CONTA de `profile_page.dart`. Fluxo: dialog de confirmação reforçado (irreversível) → reautenticação (senha via `EmailAuthProvider` em bottom sheet com `AppInputField`, ou popup do Google via `reauthenticateWithCredential`/`reauthenticateWithPopup`, detectado por `user.providerData.first.providerId`) → `AuthRepository.deleteAccount()` apaga em lote `/users/{uid}/transacoes`, `/users/{uid}/limites`, o doc `/users/{uid}` e o usuário no Firebase Auth → `HomeWidgetService.clearWidget()` limpa o widget Android → navega para `AppRoutes.initial` limpando a pilha. Métodos novos em `IAuthRepository`/`AuthRepository`: `reauthenticateWithPassword`, `reauthenticateWithGoogle`, `deleteAccount`. Sem teste automatizado (mesmo padrão do débito técnico #1 — depende de Firebase real); validação manual.
 - **Grid de categorias:** 4 colunas (`crossAxisCount: 4`, `childAspectRatio: 0.85`, ícone 22px, texto 9px) em ambos os modos de `AddTransactionPage`.
 
 ---
@@ -137,7 +138,7 @@ lib/
 | RF001/RF002 | Cadastro e login email/senha | Implementado |
 | RF003 | Login via Google | Implementado |
 | RF004 | Recuperação de senha | Implementado (`ForgotPasswordPage` + Firebase `sendPasswordResetEmail`) |
-| RF005 | Exclusão de conta | **Pendente** |
+| RF005 | Exclusão de conta | Implementado (`ProfilePage` → reautenticação → `AuthRepository.deleteAccount()`) |
 | RF006/RF007 | Inserção, edição e exclusão de receitas e despesas | Implementado (edição via swipe na tela Extratos; `dataVencimento` pendente em RF007) |
 | RF008/RF009 | Limites de gastos por categoria | Implementado (`LimitesScreen`: CRUD, barra de progresso, gráfico donut, clonagem de mês, navegação por mês) |
 | RF010 | Lista de lançamentos com filtros | Implementado |
@@ -165,7 +166,7 @@ lib/
 | RN003 | Senha mínima 8 chars + letras e números | Implementado |
 | RN004 | Título, valor, categoria e data obrigatórios; descrição e `dataVencimento` opcionais (apenas despesas) | Parcial (`dataVencimento` não está no modelo ainda; demais campos validados em `add_transaction_page.dart`) |
 | RN005 | Proibir valores negativos/zerados | Implementado (validação em `add_transaction_page.dart`) |
-| RN006 | Exclusão definitiva de conta | **Pendente** |
+| RN006 | Exclusão definitiva de conta | Implementado |
 | RN007 | Notificação 1 dia antes e no dia do vencimento | **Pendente** |
 | RN008 | Apenas 1 resumo diário por dia | **Pendente** |
 | RN009 | Saldo = Receitas − Despesas | Implementado (tempo real via `StreamBuilder` em `financial_header.dart` e `profile_page.dart`) |

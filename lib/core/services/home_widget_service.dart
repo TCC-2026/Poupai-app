@@ -29,4 +29,17 @@ class HomeWidgetService {
       debugPrint('Error setting WhatsApp phone in Home Widget: $e');
     }
   }
+
+  static Future<void> clearWidget() async {
+    try {
+      await HomeWidget.saveWidgetData<String>(dataKey, null);
+      await HomeWidget.saveWidgetData<String>(whatsappKey, null);
+      await HomeWidget.updateWidget(
+        name: widgetName,
+        androidName: widgetName,
+      );
+    } catch (e) {
+      debugPrint('Error clearing Home Widget: $e');
+    }
+  }
 }

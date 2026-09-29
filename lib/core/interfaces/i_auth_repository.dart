@@ -18,4 +18,16 @@ abstract class IAuthRepository {
   Future<UserCredential> signInWithApple();
   Future<void> signOut();
   Future<void> sendPasswordResetEmail(String email);
+
+  /// Reautentica o usuário atual com a senha (contas email/senha).
+  /// Necessário antes de [deleteAccount] quando o login não é recente.
+  Future<void> reauthenticateWithPassword(String password);
+
+  /// Reautentica o usuário atual via Google (contas Google).
+  Future<void> reauthenticateWithGoogle();
+
+  /// Exclui definitivamente a conta: apaga `/users/{uid}/transacoes`,
+  /// `/users/{uid}/limites`, o documento `/users/{uid}` e o usuário no
+  /// Firebase Auth. Requer reautenticação recente (ver métodos acima).
+  Future<void> deleteAccount();
 }
