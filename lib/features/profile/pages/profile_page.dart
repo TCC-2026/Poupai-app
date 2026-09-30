@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/widgets/app_input_field.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../shared/widgets/user_avatar.dart';
 import '../../../core/services/theme_controller.dart';
+import '../../../core/services/home_widget_service.dart';
 import '../../../core/navigation/app_routes.dart';
 import '../../auth/repositories/auth_repository.dart';
 import '../../transactions/models/transaction_model.dart';
@@ -60,6 +63,163 @@ class _ProfilePageState extends State<ProfilePage> {
         Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(AppRoutes.initial, (route) => false);
       }
     }
+  }
+
+  Future<void> _confirmDeleteAccount() async {
+    final theme = Theme.of(context);
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: theme.colorScheme.surface,
+        title: Text('Excluir Conta', style: TextStyle(color: theme.colorScheme.onSurface)),
+        content: Text(
+          'Esta ação é irreversível. Todas as suas transações, limites e dados de saldo '
+          'serão apagados permanentemente. Deseja continuar?',
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancelar', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            child: const Text('Continuar', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar != true || !mounted) return;
+
+    final user = authRepository.currentUser;
+    final isGoogleAccount = user != null &&
+        user.providerData.isNotEmpty &&
+        user.providerData.first.providerId == 'google.com';
+
+    if (isGoogleAccount) {
+      await _reauthenticateAndDelete(authRepository.reauthenticateWithGoogle);
+    } else {
+      _showPasswordReauthSheet();
+    }
+  }
+
+  Future<void> _reauthenticateAndDelete(Future<void> Function() reauthenticate) async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      await reauthenticate();
+      await authRepository.deleteAccount();
+      await HomeWidgetService.clearWidget();
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(AppRoutes.initial, (route) => false);
+      }
+    } catch (e) {
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro ao excluir conta: $e')),
+        );
+      }
+    }
+  }
+
+  void _showPasswordReauthSheet() {
+    final passwordController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    bool isLoading = false;
+    String? errorText;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 16,
+            left: 16,
+            right: 16,
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Theme.of(sheetContext).colorScheme.surface,
+              borderRadius: BorderRadius.circular(28),
+            ),
+            padding: const EdgeInsets.all(24),
+            child: SafeArea(
+              top: false,
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Confirme sua senha',
+                      style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Por segurança, digite sua senha para excluir a conta definitivamente.',
+                      style: TextStyle(color: Theme.of(sheetContext).colorScheme.onSurfaceVariant, fontSize: 13),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+                    AppInputField(
+                      controller: passwordController,
+                      hintText: 'Sua senha',
+                      label: 'SENHA',
+                      isPassword: true,
+                      prefixIcon: Icons.lock_outline,
+                      validator: (val) => (val == null || val.isEmpty) ? 'Informe sua senha' : null,
+                    ),
+                    if (errorText != null) ...[
+                      const SizedBox(height: 8),
+                      Text(errorText!, style: const TextStyle(color: AppColors.negative, fontSize: 12)),
+                    ],
+                    const SizedBox(height: 24),
+                    AppButton(
+                      label: 'Excluir definitivamente',
+                      backgroundColor: Colors.redAccent,
+                      textColor: Colors.white,
+                      isLoading: isLoading,
+                      onPressed: () async {
+                        if (!formKey.currentState!.validate()) return;
+                        setModalState(() {
+                          isLoading = true;
+                          errorText = null;
+                        });
+                        try {
+                          await authRepository.reauthenticateWithPassword(passwordController.text);
+                          await authRepository.deleteAccount();
+                          await HomeWidgetService.clearWidget();
+                          if (mounted) {
+                            Navigator.of(context, rootNavigator: true)
+                                .pushNamedAndRemoveUntil(AppRoutes.initial, (route) => false);
+                          }
+                        } catch (e) {
+                          setModalState(() {
+                            isLoading = false;
+                            errorText = e.toString();
+                          });
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildSegmentedControl() {
@@ -425,6 +585,18 @@ class _ProfilePageState extends State<ProfilePage> {
                   secondaryTextColor: secondaryTextColor,
                   showTrailing: false,
                   onTap: _logout,
+                ),
+                _buildMenuTile(
+                  icon: Icons.delete_forever_outlined,
+                  title: 'Excluir Conta',
+                  subtitle: 'Apaga seus dados permanentemente',
+                  titleColor: Colors.redAccent,
+                  iconColor: Colors.redAccent,
+                  cardColor: cardColor,
+                  primaryTextColor: primaryTextColor,
+                  secondaryTextColor: secondaryTextColor,
+                  showTrailing: false,
+                  onTap: _confirmDeleteAccount,
                 ),
 
                 const SizedBox(height: 40),

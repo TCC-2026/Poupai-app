@@ -44,12 +44,11 @@ lib/
 │   │   │   └── forgot_password_controller.dart
 │   │   └── repositories/auth_repository.dart
 │   ├── dashboard/
-│   │   ├── models/financial_entry.dart # Modelo de entrada para o gráfico (data, income, expense)
 │   │   ├── pages/dashboard_page.dart   # Shell principal com 5 abas; GlobalKey<LimitesScreenState> e GlobalKey<TransactionsPageState>; onTap do tab Extratos dispara showSwipeHint()
 │   │   └── widgets/
-│   │       ├── financial_header.dart   # Header com saudação, saldo, sino de notificações (badge + bottom sheet)
-│   │       ├── financial_bar_chart.dart # Gráfico de barras receitas vs despesas (fl_chart)
-│   │       └── recent_transactions_section.dart  # Gráfico + últimas transações
+│   │       ├── financial_header.dart   # Header com saudação, Saldo Total (+ toggle de visibilidade), sino de notificações (badge + bottom sheet)
+│   │       ├── spending_summary_card.dart # Card "hero stat" de gastos (valor + variação % + mini-barras em pílula), toggle Semana/Semanas
+│   │       └── recent_transactions_section.dart  # Card de gastos + últimas transações
 │   ├── limits/
 │   │   ├── models/limite_model.dart              # Modelo de limite (tipo, limitemax, periodo YYYY-MM)
 │   │   ├── models/limit_notification.dart        # Modelo de notificação in-memory (id, limiteId, title, message, isRead)
@@ -99,7 +98,11 @@ lib/
 - **Detail bottom sheet de transação:** `onTap` no `TransactionTile` da tela Extratos abre `ModalBottomSheet` com cabeçalho colorido (valor, categoria, ícone) e cards de data, categoria, descrição. Botões "Fechar" e "Editar" no rodapé.
 - **Hint de swipe (session-based):** `_DashboardPageState` usa `GlobalKey<TransactionsPageState>` e flag estática `_extratosHintShown`. No primeiro `onTap` no tab Extratos da sessão, chama `showSwipeHint()` via `addPostFrameCallback`. `SharedPreferences` removido — hint reseta a cada abertura do app. Padrão idêntico ao `_limitesKey`/`destacarLimite`.
 - **Formulário unificado (criar/editar):** `AddTransactionPage` aceita `TransactionModel? transaction`. Se preenchido → modo edição: campos pré-carregados, toggle de tipo bloqueado (`IgnorePointer` + `Opacity(0.45)`), chama `updateTransaction`. Sem parâmetro → modo criação normal.
+- **Exclusão definitiva de conta (RF005/RN006):** item "Excluir Conta" na seção CONTA de `profile_page.dart`. Fluxo: dialog de confirmação reforçado (irreversível) → reautenticação (senha via `EmailAuthProvider` em bottom sheet com `AppInputField`, ou popup do Google via `reauthenticateWithCredential`/`reauthenticateWithPopup`, detectado por `user.providerData.first.providerId`) → `AuthRepository.deleteAccount()` apaga em lote `/users/{uid}/transacoes`, `/users/{uid}/limites`, o doc `/users/{uid}` e o usuário no Firebase Auth → `HomeWidgetService.clearWidget()` limpa o widget Android → navega para `AppRoutes.initial` limpando a pilha. Métodos novos em `IAuthRepository`/`AuthRepository`: `reauthenticateWithPassword`, `reauthenticateWithGoogle`, `deleteAccount`. Sem teste automatizado (mesmo padrão do débito técnico #1 — depende de Firebase real); validação manual.
 - **Grid de categorias:** 4 colunas (`crossAxisCount: 4`, `childAspectRatio: 0.85`, ícone 22px, texto 9px) em ambos os modos de `AddTransactionPage`.
+- **Header da dashboard só com Saldo Total:** `FinancialHeader` não recebe mais `receitas`/`despesas` — mostrava um card com Receitas/Despesas/Saldo Mês redundante com a síntese já existente em `profile_page.dart`. `_HomeContent` (`dashboard_page.dart`) não computa mais esses totais mensais, só o `balance` (saldo total) via `fold` sobre todas as transações.
+- **Card de gastos da dashboard (RF011):** `SpendingSummaryCard` substituiu o antigo `FinancialBarChart` (receita vs despesa com filtros de mês/ano). Foca só em despesas: valor total do período + variação % vs. período anterior equivalente (vermelho se o gasto subiu, verde se caiu — `AppColors.negative`/`positive`), barras em pílula (`AppColors.primary`, uma cor só). Toggle "Semana" (barras por dia Seg–Dom, dias futuros da semana atual em placeholder tracejado) / "Semanas" (últimas 4 semanas, uma barra por semana, rótulo com a data de início `dd/MM`), no mesmo padrão visual do `_buildSegmentedControl` de `profile_page.dart`. `financial_bar_chart.dart` e `models/financial_entry.dart` foram removidos (sem outros usos). `fl_chart` continua no projeto só por causa do donut de limites (RF008).
+- **Consistência visual dos cards da dashboard:** `SpendingSummaryCard` ganhou a mesma borda sutil (`AppColors.primary` alpha 0.2 dark / 0.1 light) que o card "Saldo Total" de `FinancialHeader` já tinha — antes só o Saldo tinha borda. Gap interno de `FinancialHeader` (saudação → card Saldo) alinhado para 20px, igual ao gap entre `FinancialHeader` e `SpendingSummaryCard` em `dashboard_page.dart` (antes era 24 vs 20). `SpendingSummaryCard` ganhou uma linha guia sólida e sutil (`gridColor`) no topo da área das barras, alinhada com o rótulo do eixo (ex: "R$ 156") — antes o número ficava sem nenhuma referência visual.
 
 ---
 
@@ -123,7 +126,7 @@ lib/
 | `cloud_firestore` | Banco de dados |
 | `google_sign_in` | Login Google |
 | `sign_in_with_apple` | Login Apple |
-| `fl_chart` | Gráficos — `FinancialBarChart` (RF011) e gráfico donut de limites (RF008) |
+| `fl_chart` | Gráficos — gráfico donut de limites (RF008) |
 | `home_widget` | Widget Android na tela inicial |
 | `intl` | Formatação de moeda e datas |
 | `google_fonts` | Tipografia |
@@ -137,11 +140,11 @@ lib/
 | RF001/RF002 | Cadastro e login email/senha | Implementado |
 | RF003 | Login via Google | Implementado |
 | RF004 | Recuperação de senha | Implementado (`ForgotPasswordPage` + Firebase `sendPasswordResetEmail`) |
-| RF005 | Exclusão de conta | **Pendente** |
+| RF005 | Exclusão de conta | Implementado (`ProfilePage` → reautenticação → `AuthRepository.deleteAccount()`) |
 | RF006/RF007 | Inserção, edição e exclusão de receitas e despesas | Implementado (edição via swipe na tela Extratos; `dataVencimento` pendente em RF007) |
 | RF008/RF009 | Limites de gastos por categoria | Implementado (`LimitesScreen`: CRUD, barra de progresso, gráfico donut, clonagem de mês, navegação por mês) |
 | RF010 | Lista de lançamentos com filtros | Implementado |
-| RF011 | Dashboard gráfico | Implementado (`FinancialBarChart` com filtros por período) |
+| RF011 | Dashboard gráfico | Implementado (`SpendingSummaryCard`: card de gastos com toggle Semana/Semanas) |
 | RF012 | Exportação XLSX/CSV | **Pendente** |
 | RF013 | Resumos diários via IA — conteúdo educacional financeiro diário via agente | **Pendente** |
 | RF014 | Busca por período/item | Implementado |
@@ -165,7 +168,7 @@ lib/
 | RN003 | Senha mínima 8 chars + letras e números | Implementado |
 | RN004 | Título, valor, categoria e data obrigatórios; descrição e `dataVencimento` opcionais (apenas despesas) | Parcial (`dataVencimento` não está no modelo ainda; demais campos validados em `add_transaction_page.dart`) |
 | RN005 | Proibir valores negativos/zerados | Implementado (validação em `add_transaction_page.dart`) |
-| RN006 | Exclusão definitiva de conta | **Pendente** |
+| RN006 | Exclusão definitiva de conta | Implementado |
 | RN007 | Notificação 1 dia antes e no dia do vencimento | **Pendente** |
 | RN008 | Apenas 1 resumo diário por dia | **Pendente** |
 | RN009 | Saldo = Receitas − Despesas | Implementado (tempo real via `StreamBuilder` em `financial_header.dart` e `profile_page.dart`) |
