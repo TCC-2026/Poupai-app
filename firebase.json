@@ -1,1 +1,29 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"poupai-db","appId":"1:241209826107:android:b61c6adc0aa544f6f4f51e","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"poupai-db","configurations":{"android":"1:241209826107:android:b61c6adc0aa544f6f4f51e","ios":"1:241209826107:ios:66fe793bfd9624fef4f51e","macos":"1:241209826107:ios:66fe793bfd9624fef4f51e","web":"1:241209826107:web:50e3f46a77725708f4f51e","windows":"1:241209826107:web:40553604f44672cff4f51e"}}}}}}
+{
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs20"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "poupai-db",
+          "appId": "1:241209826107:android:b61c6adc0aa544f6f4f51e",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "poupai-db",
+          "configurations": {
+            "android": "1:241209826107:android:b61c6adc0aa544f6f4f51e",
+            "ios": "1:241209826107:ios:66fe793bfd9624fef4f51e",
+            "macos": "1:241209826107:ios:66fe793bfd9624fef4f51e",
+            "web": "1:241209826107:web:50e3f46a77725708f4f51e",
+            "windows": "1:241209826107:web:40553604f44672cff4f51e"
+          }
+        }
+      }
+    }
+  }
+}
