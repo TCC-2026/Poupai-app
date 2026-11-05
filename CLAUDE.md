@@ -80,6 +80,7 @@ lib/
 - **Autenticação:** Firebase Auth — email/senha, Google Sign-In. Apple Sign-In removido da UI (botão retirado na branch `fix/ajustes-apresentacao`).
 - **Google Sign-In web vs mobile:** `AuthRepository.signInWithGoogle()` usa `kIsWeb` para bifurcar: web → `FirebaseAuth.signInWithPopup(GoogleAuthProvider())`; mobile → fluxo `google_sign_in` (`_googleSignIn.authenticate()`). O Web Client ID fica em `web/index.html` via meta tag `google-signin-client_id`. Nunca usar `GoogleSignIn.authenticate()` no web — é API exclusivamente mobile.
 - **Configuração Android:** `android/app/google-services.json` commitado no repositório (privado). Não remover — necessário para Google Sign-In e Firebase.
+- **Versões do build Android:** Gradle 8.14.3 (`gradle-wrapper.properties`), AGP 8.11.1 e Kotlin 2.2.20 (`settings.gradle.kts`) — mínimos exigidos pelo Flutter 3.47+. Build requer **JDK 17–23**: o JDK embutido no Android Studio recente é Java 25, incompatível com Gradle 8.x; apontar o Flutter para um JDK 17 com `flutter config --jdk-dir=<caminho>`.
 - **Roteamento:** Centralizado em `core/navigation/app_routes.dart`. Usar sempre `AppRoutes.<constante>` nas navegações nomeadas. Para telas sem rota nomeada (ex: `AddTransactionPage`), usar `MaterialPageRoute` diretamente.
 - **themeController:** Singleton em `core/services/theme_controller.dart`. Nunca importar de `main.dart`.
 - **Auth state no startup:** `main.dart` verifica `FirebaseAuth.instance.currentUser` após `Firebase.initializeApp()`. Usuários já logados vão direto ao dashboard.
@@ -115,6 +116,7 @@ lib/
 - **Avatar de usuário:** Usar `UserAvatar` de `shared/widgets/user_avatar.dart`. Não criar `CircleAvatar` com lógica de iniciais inline.
 - **Modelo de transação:** Usar **somente** `features/transactions/models/transaction_model.dart`.
 - **Rotas:** Usar `AppRoutes.<constante>` em vez de strings literais (`'/dashboard'`, `'/login'`, etc.).
+- **Lockfiles versionados:** `pubspec.lock` (e `ios/Podfile.lock`, quando existir) são commitados — recomendação oficial do Dart para aplicativos, garante as mesmas versões de dependências em todas as máquinas. Commitar o lock junto com qualquer mudança no `pubspec.yaml`.
 
 ---
 
