@@ -1,0 +1,8 @@
+# Dependências — recriadas com `npm install` a partir do package-lock.json
+node_modules/
+
+# JavaScript compilado pelo TypeScript (`npm run build`) — gerado no deploy
+lib/
+
+# Logs
+*.log
