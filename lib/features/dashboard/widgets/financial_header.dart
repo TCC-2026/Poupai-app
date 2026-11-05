@@ -57,6 +57,25 @@ class _FinancialHeaderState extends State<FinancialHeader> {
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: ListenableBuilder(
+                listenable: widget.notificationController,
+                builder: (context, child) {
+                  final canClear = widget.notificationController.notifications.isNotEmpty;
+                  return IconButton(
+                    tooltip: 'Apagar histórico',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: canClear
+                        ? () async {
+                            await widget.notificationController.clearNotifications();
+                            if (context.mounted) Navigator.pop(context);
+                          }
+                        : null,
+                  );
+                },
+              ),
+            ),
             ListenableBuilder(
               listenable: widget.notificationController,
               builder: (context, child) {

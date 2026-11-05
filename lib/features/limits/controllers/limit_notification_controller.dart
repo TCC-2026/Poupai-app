@@ -1,85 +1,117 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/limite_model.dart';
 import '../../transactions/models/transaction_model.dart';
 import '../models/limit_notification.dart';
 
 class LimitNotificationController extends ChangeNotifier {
+  static const _notificationsKey = 'limit_notifications';
+  static const _logicalAlertsKey = 'limit_logical_alerts';
+
   final List<LimitNotification> _notifications = [];
+  final Set<String> _logicalAlerts = <String>{};
+  late final Future<void> _initialization = _loadState();
+  bool _isInitialized = false;
 
   List<LimitNotification> get notifications => List.unmodifiable(_notifications);
-  
-  List<LimitNotification> get unreadNotifications => 
-      _notifications.where((n) => !n.isRead).toList();
-      
+  List<LimitNotification> get unreadNotifications =>
+      _notifications.where((item) => !item.isRead).toList();
   int get unreadCount => unreadNotifications.length;
 
-  /// Monitora a capacidade dos limites e gera notificações se atingir 80% ou mais.
-  void checkLimitsCapacity(List<LimiteModel> limites, List<TransactionModel> transacoes) {
-    bool changed = false;
+  Future<void> checkLimitsCapacity(
+    List<LimiteModel> limites,
+    List<TransactionModel> transacoes,
+  ) async {
+    await _initialization;
+    var changed = false;
     for (final limite in limites) {
       if (limite.limitemax <= 0) continue;
-
       final parts = limite.periodo.split('-');
       if (parts.length != 2) continue;
-      final periodoYear = int.tryParse(parts[0]) ?? 0;
-      final periodoMonth = int.tryParse(parts[1]) ?? 0;
-      if (periodoYear == 0 || periodoMonth == 0) continue;
+      final year = int.tryParse(parts[0]);
+      final month = int.tryParse(parts[1]);
+      if (year == null || month == null) continue;
 
-      // Filtra despesas da mesma categoria e do mesmo período do limite
       final totalGasto = transacoes
-          .where((t) =>
-              t.type == TransactionType.expense &&
-              t.category == limite.tipo &&
-              t.date.year == periodoYear &&
-              t.date.month == periodoMonth)
-          .fold<double>(0.0, (sum, t) => sum + t.value);
-
+          .where((transaction) =>
+              transaction.type == TransactionType.expense &&
+              transaction.category == limite.tipo &&
+              transaction.date.year == year &&
+              transaction.date.month == month)
+          .fold<double>(0, (sum, transaction) => sum + transaction.value);
       final percentualUso = totalGasto / limite.limitemax;
-
-      if (percentualUso >= 0.8) {
-        if (_generateAlertIfNotExists(limite, percentualUso)) {
+      for (final level in const [50, 80, 100]) {
+        if (percentualUso >= level / 100 &&
+            _generateAlertIfNotExists(limite, level)) {
           changed = true;
         }
       }
     }
-    if (changed) {
-      notifyListeners();
-    }
+    if (changed) notifyListeners();
   }
 
-  bool _generateAlertIfNotExists(LimiteModel limite, double percentual) {
-    // ID composto por limiteId + período: garante unicidade no loop síncrono
-    // e evita suprimir alertas de meses diferentes para o mesmo limite
-    final notifId = '${limite.id}_${limite.periodo}';
-    final hasAlreadyAlerted = _notifications.any((n) => n.id == notifId);
-
-    if (!hasAlreadyAlerted) {
-      final percentageText = (percentual * 100).toStringAsFixed(0);
-
-      _notifications.insert(0,
-        LimitNotification(
-          id: notifId,
-          limiteId: limite.id,
-          title: 'Atenção ao Limite!',
-          message: 'Você já atingiu $percentageText% do seu limite de ${limite.tipo}.',
-          createdAt: DateTime.now(),
-        ),
-      );
-      return true;
-    }
-    return false;
+  bool _generateAlertIfNotExists(LimiteModel limite, int level) {
+    final alertId = '${limite.id}_${limite.periodo}_$level';
+    if (_logicalAlerts.contains(alertId)) return false;
+    _logicalAlerts.add(alertId);
+    _notifications.insert(
+      0,
+      LimitNotification(
+        id: alertId,
+        limiteId: limite.id,
+        title: 'Atenção ao Limite!',
+        message: 'Você já atingiu $level% do seu limite de ${limite.tipo}.',
+        createdAt: DateTime.now(),
+      ),
+    );
+    _persistState();
+    return true;
   }
 
   void markAsRead(String notificationId) {
-    final index = _notifications.indexWhere((n) => n.id == notificationId);
-    if (index != -1 && !_notifications[index].isRead) {
-      _notifications[index].isRead = true;
-      notifyListeners();
-    }
+    final index = _notifications.indexWhere((item) => item.id == notificationId);
+    if (index == -1 || _notifications[index].isRead) return;
+    _notifications[index].isRead = true;
+    _persistState();
+    notifyListeners();
   }
 
-  void clearNotifications() {
+  /// Apaga apenas o histórico visual. Não remove os alertas lógicos.
+  Future<void> clearNotifications() async {
+    await _initialization;
     _notifications.clear();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_notificationsKey);
     notifyListeners();
+  }
+
+  Future<void> _loadState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final encodedNotifications = prefs.getStringList(_notificationsKey) ?? const [];
+    for (final encoded in encodedNotifications) {
+      try {
+        _notifications.add(
+          LimitNotification.fromMap(
+            Map<String, dynamic>.from(jsonDecode(encoded) as Map),
+          ),
+        );
+      } catch (_) {}
+    }
+    _logicalAlerts.addAll(prefs.getStringList(_logicalAlertsKey) ?? const []);
+    _isInitialized = true;
+    notifyListeners();
+  }
+
+  Future<void> _persistState() async {
+    if (!_isInitialized) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _notificationsKey,
+      _notifications.map((item) => jsonEncode(item.toMap())).toList(),
+    );
+    await prefs.setStringList(_logicalAlertsKey, _logicalAlerts.toList());
   }
 }

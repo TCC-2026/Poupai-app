@@ -6,6 +6,7 @@ import 'firebase_options.dart';
 import 'core/constants/app_colors.dart';
 import 'core/services/home_widget_service.dart';
 import 'core/services/theme_controller.dart';
+import 'core/services/push_notification_service.dart';
 import 'core/navigation/app_routes.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -19,6 +20,7 @@ void main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    await PushNotificationService.instance.initialize();
     
     // Inicializa o GoogleSignIn para a versão 7.2.0+
     await GoogleSignIn.instance.initialize(

@@ -23,6 +23,7 @@ lib/
 │   ├── services/
 │   │   ├── auth_service.dart
 │   │   ├── home_widget_service.dart    # Atualiza widget Android (saldo) e configura número WhatsApp
+│   │   ├── push_notification_service.dart  # Singleton FCM: permissão, token em users/{uid}.fcmToken, exibe push em foreground
 │   │   └── theme_controller.dart       # ChangeNotifier + singleton `themeController` — importar daqui
 │   ├── utils/currency_formatter.dart
 │   └── widgets/                        # Componentes reutilizáveis globais
@@ -53,7 +54,7 @@ lib/
 │   │   ├── models/limite_model.dart              # Modelo de limite (tipo, limitemax, periodo YYYY-MM)
 │   │   ├── models/limit_notification.dart        # Modelo de notificação in-memory (id, limiteId, title, message, isRead)
 │   │   ├── controllers/
-│   │   │   └── limit_notification_controller.dart  # ChangeNotifier — detecta limite ≥80% e emite notificações in-memory
+│   │   │   └── limit_notification_controller.dart  # ChangeNotifier — detecta limite em 50/80/100% e persiste notificações em SharedPreferences
 │   │   ├── pages/limites_screen.dart             # Lista + donut, CRUD, clonagem, destacarLimite(id) via notificação
 │   │   └── repositories/limites_repository.dart  # Firestore CRUD + stream combinado limites+gastos
 │   ├── transactions/
@@ -90,7 +91,9 @@ lib/
 - **Guard de double-submit:** Usar flag `_isSaving` local para desabilitar botão durante operações assíncronas. Em modais com `StatefulBuilder`, o flag deve ser local à função (não campo da classe).
 - **Dashboard — botão voltar do sistema:** Abre `AlertDialog` "Sair do app?"; confirmar chama `SystemNavigator.pop()`.
 - **Limites por categoria:** Coleção `/users/{uid}/limites` com campos `tipo`, `limitemax`, `periodo` (formato `YYYY-MM`). `LimitesRepository._combineLatest` combina streams de limites e transações em memória, evitando índice Firestore composto.
-- **Notificações in-app de limite:** `LimitNotificationController` (ChangeNotifier) recebe `List<LimiteModel>` e `List<TransactionModel>` via `checkLimitsCapacity()`, filtra por categoria **e** por `limite.periodo`, e gera uma `LimitNotification` quando o gasto ≥ 80% do limite. Estado puramente in-memory — perdido ao reiniciar o app. ID da notificação = `'${limiteId}_${periodo}'` para evitar colisões e deduplicar por período. `checkLimitsCapacity` é sempre chamado via `addPostFrameCallback` para não acionar `notifyListeners()` durante a fase de build.
+- **Notificações in-app de limite:** `LimitNotificationController` (ChangeNotifier) recebe `List<LimiteModel>` e `List<TransactionModel>` via `checkLimitsCapacity()`, filtra por categoria **e** por `limite.periodo`, e gera uma `LimitNotification` para cada nível atingido (50%, 80% e 100% do limite). ID da notificação = `'${limiteId}_${periodo}_${nivel}'` — deduplica por limite, período e nível. Estado persistido em `SharedPreferences` (chaves `limit_notifications` = histórico visual e `limit_logical_alerts` = alertas já disparados); `clearNotifications()` (botão "Apagar histórico" no bottom sheet do sino) limpa só o histórico, sem redisparar alertas. Persistência é local ao dispositivo. `checkLimitsCapacity` é `async` (aguarda o carregamento do estado) e é sempre chamado via `addPostFrameCallback` para não acionar `notifyListeners()` durante a fase de build.
+- **Push notifications (FCM):** `PushNotificationService.instance.initialize()` é chamado em `main.dart` após `Firebase.initializeApp()`. Pede permissão (`POST_NOTIFICATIONS` no `AndroidManifest.xml`), salva o token FCM em `users/{uid}.fcmToken` (atualizado em login e `onTokenRefresh`) e exibe mensagens recebidas em foreground via `flutter_local_notifications` (canal Android `usage_alerts`). Em background, a notificação é exibida pelo sistema. `flutter_local_notifications` exige *core library desugaring* em `android/app/build.gradle.kts`.
+- **Cloud Functions (`functions/`):** TypeScript, Node 20, compilado para `functions/lib/` (não versionado — `predeploy` no `firebase.json` roda o build no `firebase deploy`). `onTransactionWritten` (região `southamerica-east1`) dispara a cada escrita em `users/{uid}/transacoes`, recalcula o gasto por categoria do período e envia push FCM ao atingir 50/80/100% de um limite; dedup em `users/{uid}/limitAlerts/{periodo}_{categoria}_{nivel}`. `index.ts` também define `onWhatsappRegistration` (gatilho em `whatsappRegistrations/{id}` para o chatbot), mas ela **não é exportada** — não é publicada no deploy. `functions/node_modules/` e `functions/lib/` são ignorados (`functions/.gitignore`).
 - **Sino de notificações no header:** `FinancialHeader` exibe ícone com badge de contagem de não-lidas. Toque abre `ModalBottomSheet` com lista de notificações; tap em item marca como lida e navega para a aba Limites via `onNotificationTap(limiteId)`.
 - **Navegação notificação → limite:** `_onNotificationTapped` em `_DashboardPageState` muda `_currentIndex` para 2 e chama `_limitesKey.currentState?.destacarLimite(limiteId)` via `addPostFrameCallback`. `destacarLimite` força modo lista, aplica pulse animation no card por 3 s e rola o `ListView` até o item via `ScrollController.animateTo`.
 - **Home Widget Android:** `CustomHomeWidget.kt` lê `balance_summary` e `whatsapp_phone` via plugin `home_widget`. Número do WhatsApp configurado em `main.dart` — trocar para produção antes do lançamento.
@@ -130,6 +133,9 @@ lib/
 | `sign_in_with_apple` | Login Apple |
 | `fl_chart` | Gráficos — gráfico donut de limites (RF008) |
 | `home_widget` | Widget Android na tela inicial |
+| `firebase_messaging` | Push notifications (FCM) — alertas de limite |
+| `flutter_local_notifications` | Exibe push recebido com o app em foreground |
+| `shared_preferences` | Persistência local das notificações de limite |
 | `intl` | Formatação de moeda e datas |
 | `google_fonts` | Tipografia |
 
@@ -152,7 +158,7 @@ lib/
 | RF014 | Busca por período/item | Implementado |
 | RF015 | Categorização automática via IA | **Pendente** |
 | RF016 | Agente IA via WhatsApp | **Pendente** (aba IA Coach é placeholder) |
-| RF017/RF018 | Notificações de vencimento e gastos | Parcial (RF018: alerta in-app quando gasto atinge ≥80% do limite por categoria/mês — `LimitNotificationController`; RF017: notificação de vencimento ainda pendente) |
+| RF017/RF018 | Notificações de vencimento e gastos | Parcial (RF018: alertas in-app — `LimitNotificationController` — e push FCM via Cloud Function `onTransactionWritten` quando o gasto atinge 50/80/100% do limite por categoria/mês; RF017: notificação de vencimento ainda pendente) |
 | RF019 | Indicadores financeiros (Selic, IPCA) | **Pendente** |
 | RF020 | Síntese de dados no perfil | Implementado (`profile_page.dart` + `profile_synthesis_utils.dart`: card com saldo, receitas/despesas, toggle mês/ano, ícone de visibilidade) |
 | RF021 | Configurar limite de gastos sugerido pela IA | **Pendente** (CRUD manual está no RF008; RF021 depende de RF015) |
@@ -196,12 +202,15 @@ lib/
 ## Débitos Técnicos Conhecidos
 
 1. **Testes parciais** — `limite_model_test.dart`, `transaction_model_test.dart`, `profile_synthesis_utils_test.dart`, `transaction_repository_contract_test.dart` e 5 testes de widget para `TransactionTile`. Sem testes para `LimitNotificationController`. Sem testes de widget para páginas com Firebase (repositórios instanciados internamente).
-2. **Notificações in-memory apenas** — `LimitNotificationController` não persiste notificações; todas são perdidas ao fechar o app. Solução futura: salvar em `SharedPreferences` ou Firestore.
+2. **Notificações in-app persistidas só localmente** — `LimitNotificationController` salva em `SharedPreferences`; o histórico não sincroniza entre dispositivos nem com `users/{uid}/limitAlerts` (usado pela Cloud Function). Solução futura: ler o histórico do Firestore.
 3. **Acessibilidade ausente** — sem `Semantics` (RNF002).
 4. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, aceitável no escopo do TCC.
 5. **Unicidade de telefone via collection scan** — `where('phone', isEqualTo: phone)` percorre todos os documentos. Para escala: subcoleção `/phones/{numero}`. Aceitável no escopo do TCC.
 6. **`dataVencimento` ausente em `TransactionModel`** — RF007 prevê data de vencimento em despesas; campo ainda não existe no modelo nem na UI. Ver roadmap no Plano de Sprints.
 7. **Número WhatsApp do widget hardcoded em `main.dart`** — usa sandbox Twilio. Trocar para número de produção antes do lançamento.
+8. **Toque na push notification não navega** — `main.dart` chama `PushNotificationService.instance.initialize()` sem `onTap`, e a rota enviada pelas Cloud Functions (`/notifications`) não existe em `AppRoutes`. Tocar no push só abre o app.
+9. **Exclusão de conta não apaga `limitAlerts`** — `AuthRepository.deleteAccount()` apaga `transacoes` e `limites`, mas não a subcoleção `users/{uid}/limitAlerts` criada pela Cloud Function. Subcoleções não são apagadas junto com o documento pai no Firestore → dados órfãos (RN006/LGPD).
+10. **`onWhatsappRegistration` não exportada** — definida em `functions/src/index.ts` mas fora do `export`; não é publicada.
 
 ---
 
@@ -234,6 +243,8 @@ Detalhado em [`docs/superpowers/specs/2026-04-27-plano-sprints-finalizacao.md`](
 | Flutter + Dart | Framework mobile |
 | Firebase Auth | Autenticação (email, Google, Apple) |
 | Cloud Firestore | Banco de dados em tempo real |
+| Firebase Cloud Messaging | Push notifications de alertas de limite |
+| Cloud Functions for Firebase | Backend serverless (TypeScript, Node 20) em `functions/` — alertas de limite |
 | Twilio (sandbox) | Integração WhatsApp — número de produção pendente |
 
 ### Planejadas (não integradas)
