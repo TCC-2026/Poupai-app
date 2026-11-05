@@ -1,6 +1,5 @@
 # Miscellaneous
 *.class
-*.lock
 *.log
 *.pyc
 *.swp
@@ -21,9 +20,6 @@
 .idea/
 *.iml
 .vscode/
-
-# Flutter metadata
-.metadata
 
 
 # Ferramentas de IA / editores pessoais
