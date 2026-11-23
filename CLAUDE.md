@@ -201,7 +201,7 @@ lib/
 
 ## Débitos Técnicos Conhecidos
 
-1. **Testes parciais** — `limite_model_test.dart`, `transaction_model_test.dart`, `profile_synthesis_utils_test.dart`, `transaction_repository_contract_test.dart` e 5 testes de widget para `TransactionTile`. Sem testes para `LimitNotificationController`. Sem testes de widget para páginas com Firebase (repositórios instanciados internamente).
+1. **Testes parciais** — `limite_model_test.dart`, `transaction_model_test.dart`, `profile_synthesis_utils_test.dart`, `transaction_repository_contract_test.dart`, `limit_notification_controller_test.dart` (níveis 50/80/100, deduplicação, filtros de categoria/mês/tipo, `markAsRead`, `clearNotifications` sem redisparar, restauração do estado via `SharedPreferences.setMockInitialValues`) e 5 testes de widget para `TransactionTile`. Sem testes para `PushNotificationService` (singleton preso ao Firebase). Sem testes de widget para páginas com Firebase (repositórios instanciados internamente).
 2. **Notificações in-app persistidas só localmente** — `LimitNotificationController` salva em `SharedPreferences`; o histórico não sincroniza entre dispositivos nem com `users/{uid}/limitAlerts` (usado pela Cloud Function). Solução futura: ler o histórico do Firestore.
 3. **Acessibilidade ausente** — sem `Semantics` (RNF002).
 4. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, aceitável no escopo do TCC.
