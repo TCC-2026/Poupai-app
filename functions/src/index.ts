@@ -64,3 +64,4 @@ const onWhatsappRegistration = onDocumentCreated(
 );
 
 export { onTransactionWritten } from "./limit_notifications";
+export { isPhoneAvailable } from "./phone_availability";
