@@ -87,7 +87,7 @@ lib/
 - **Auth state no startup:** `main.dart` verifica `FirebaseAuth.instance.currentUser` após `Firebase.initializeApp()`. Usuários já logados vão direto ao dashboard.
 - **Fluxo de logout:** Navega para `AppRoutes.initial` (landing page), limpando toda a pilha de navegação.
 - **Fluxo de cadastro:** Email — 7 passos (nome → email → telefone → senha → confirmar → saldo → sucesso). Google — 3 passos (telefone → saldo → sucesso). Saldo inicial salvo em `users/{uid}.initialBalance` e como receita `"Saldo Inicial"`.
-- **Telefone no cadastro:** Obrigatório (mínimo 10 dígitos). Unicidade verificada por query Firestore antes de gravar. Necessário para integração WhatsApp (RF016/RF022).
+- **Telefone no cadastro:** Obrigatório (mínimo 10 dígitos). Unicidade verificada antes de gravar pela Cloud Function `isPhoneAvailable` (`AuthService._isPhoneAvailable`, pacote `cloud_functions`, região `southamerica-east1`) — o app não lê mais a coleção `users`. Falha fechado: sem resposta da função, o cadastro mostra erro de conexão e não continua. Necessário para integração WhatsApp (RF016/RF022).
 - **Guard de double-submit:** Usar flag `_isSaving` local para desabilitar botão durante operações assíncronas. Em modais com `StatefulBuilder`, o flag deve ser local à função (não campo da classe).
 - **Dashboard — botão voltar do sistema:** Abre `AlertDialog` "Sair do app?"; confirmar chama `SystemNavigator.pop()`.
 - **Limites por categoria:** Coleção `/users/{uid}/limites` com campos `tipo`, `limitemax`, `periodo` (formato `YYYY-MM`). `LimitesRepository._combineLatest` combina streams de limites e transações em memória, evitando índice Firestore composto.
@@ -129,6 +129,7 @@ lib/
 |---|---|
 | `firebase_auth` | Autenticação |
 | `cloud_firestore` | Banco de dados |
+| `cloud_functions` | Chama a Cloud Function `isPhoneAvailable` no cadastro |
 | `google_sign_in` | Login Google |
 | `sign_in_with_apple` | Login Apple |
 | `fl_chart` | Gráficos — gráfico donut de limites (RF008) |
@@ -172,7 +173,7 @@ lib/
 | RN | Descrição | Status |
 |---|---|---|
 | RN001 | Autenticação obrigatória | Implementado |
-| RN002 | E-mail e telefone únicos | Parcial (email pelo Firebase Auth; telefone por query Firestore — sem índice dedicado) |
+| RN002 | E-mail e telefone únicos | Parcial (email pelo Firebase Auth; telefone pela Cloud Function `isPhoneAvailable`, no servidor) |
 | RN003 | Senha mínima 8 chars + letras e números | Implementado |
 | RN004 | Título, valor, categoria e data obrigatórios; descrição e `dataVencimento` opcionais (apenas despesas) | Parcial (`dataVencimento` não está no modelo ainda; demais campos validados em `add_transaction_page.dart`) |
 | RN005 | Proibir valores negativos/zerados | Implementado (validação em `add_transaction_page.dart`) |
@@ -193,7 +194,7 @@ lib/
 | RNF002 | Acessibilidade | Boas práticas de acessibilidade (contraste, leitura por voz, tamanho de fonte) | **Pendente** — sem `Semantics` |
 | RNF003 | Segurança | Senhas criptografadas; dados protegidos conforme LGPD | Parcial (Firebase Auth criptografa senhas; Vertex AI com retenção zero pendente de implementação) |
 | RNF004 | Compatibilidade | Android e iOS | Parcial (Android testado; iOS não validado em device real) |
-| RNF005 | Escalabilidade | Arquitetura que suporte crescimento de usuários | Parcial (Firestore escala; collection scan de telefone é O(n) — débito técnico) |
+| RNF005 | Escalabilidade | Arquitetura que suporte crescimento de usuários | Parcial (Firestore escala; unicidade de telefone consultada no servidor com índice automático de campo) |
 | RNF006 | Confiabilidade | Integridade dos dados em caso de falha de conexão | Parcial (Firestore com cache offline; sem tratamento explícito de retry) |
 | RNF007 | Manutenibilidade | Código modular e documentado | Implementado (estrutura por features, interfaces e convenções no CLAUDE.md) |
 
@@ -205,7 +206,7 @@ lib/
 2. **Notificações in-app persistidas só localmente** — `LimitNotificationController` salva em `SharedPreferences`; o histórico não sincroniza entre dispositivos nem com `users/{uid}/limitAlerts` (usado pela Cloud Function). Solução futura: ler o histórico do Firestore.
 3. **Acessibilidade ausente** — sem `Semantics` (RNF002).
 4. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, aceitável no escopo do TCC.
-5. **Unicidade de telefone via collection scan** — `where('phone', isEqualTo: phone)` percorre todos os documentos. Para escala: subcoleção `/phones/{numero}`. Aceitável no escopo do TCC.
+5. ~~**Unicidade de telefone via collection scan**~~ — resolvido: a consulta `where(phone ==)` roda na Cloud Function `isPhoneAvailable` (Admin SDK) e usa o índice automático de campo único do Firestore; o app não consulta mais a coleção `users`.
 6. **`dataVencimento` ausente em `TransactionModel`** — RF007 prevê data de vencimento em despesas; campo ainda não existe no modelo nem na UI. Ver roadmap no Plano de Sprints.
 7. **Número WhatsApp do widget hardcoded em `main.dart`** — usa sandbox Twilio. Trocar para número de produção antes do lançamento.
 8. **Toque na push notification não navega** — `main.dart` chama `PushNotificationService.instance.initialize()` sem `onTap`, e a rota enviada pelas Cloud Functions (`/notifications`) não existe em `AppRoutes`. Tocar no push só abre o app.
