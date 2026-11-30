@@ -170,46 +170,92 @@ class TransactionsPageState extends State<TransactionsPage> {
     if (_isExporting) return;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final onlyMonth = await showModalBottomSheet<bool>(
+    // Estado local do modal (convenção do projeto para StatefulBuilder).
+    var format = ExportFormat.xlsx;
+
+    final choice =
+        await showModalBottomSheet<({bool onlyMonth, ExportFormat format})>(
       context: context,
       backgroundColor: isDark ? AppColors.modalSurfaceDark : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-              child: Text(
-                'Exportar extrato (CSV)',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(ctx).colorScheme.onSurface,
-                ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          Widget formatChip(ExportFormat value, String label) {
+            final selected = format == value;
+            return ChoiceChip(
+              label: Text(label),
+              selected: selected,
+              onSelected: (_) => setModalState(() => format = value),
+              selectedColor: AppColors.primary.withValues(alpha: 0.2),
+              backgroundColor:
+                  isDark ? AppColors.cardDark : AppColors.surfaceLight,
+              labelStyle: TextStyle(
+                color: selected
+                    ? AppColors.primary
+                    : (isDark ? Colors.white60 : Colors.black54),
+                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
               ),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
+              side: BorderSide(
+                  color: selected ? AppColors.primary : Colors.transparent),
+            );
+          }
+
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                  child: Text(
+                    'Exportar extrato',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(ctx).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      formatChip(ExportFormat.xlsx, 'Excel (.xlsx)'),
+                      formatChip(ExportFormat.csv, 'CSV'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ListTile(
+                  leading: Icon(Icons.calendar_month_outlined,
+                      color: AppColors.primary),
+                  title: const Text('Mês exibido (com os filtros)'),
+                  subtitle: _lastMonth.isEmpty
+                      ? null
+                      : Text(_monthLabel(_lastMonth)),
+                  onTap: () =>
+                      Navigator.pop(ctx, (onlyMonth: true, format: format)),
+                ),
+                ListTile(
+                  leading: Icon(Icons.history, color: AppColors.primary),
+                  title: const Text('Todo o histórico'),
+                  onTap: () =>
+                      Navigator.pop(ctx, (onlyMonth: false, format: format)),
+                ),
+                const SizedBox(height: 8),
+              ],
             ),
-            ListTile(
-              leading: Icon(Icons.calendar_month_outlined,
-                  color: AppColors.primary),
-              title: const Text('Mês exibido (com os filtros)'),
-              subtitle:
-                  _lastMonth.isEmpty ? null : Text(_monthLabel(_lastMonth)),
-              onTap: () => Navigator.pop(ctx, true),
-            ),
-            ListTile(
-              leading: Icon(Icons.history, color: AppColors.primary),
-              title: const Text('Todo o histórico'),
-              onTap: () => Navigator.pop(ctx, false),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
+          );
+        },
       ),
     );
-    if (onlyMonth == null || !context.mounted) return;
+    if (choice == null || !context.mounted) return;
+    final onlyMonth = choice.onlyMonth;
 
     final transactions = onlyMonth ? _lastFiltered : _lastAll;
     final messenger = ScaffoldMessenger.of(context);
@@ -222,11 +268,12 @@ class TransactionsPageState extends State<TransactionsPage> {
 
     setState(() => _isExporting = true);
     try {
-      await _exportService.shareCsv(
+      await _exportService.share(
         transactions,
-        fileName: onlyMonth
-            ? 'poupai_extrato_$_lastMonth.csv'
-            : 'poupai_extrato_completo.csv',
+        format: choice.format,
+        baseName: onlyMonth
+            ? 'poupai_extrato_$_lastMonth'
+            : 'poupai_extrato_completo',
       );
     } catch (_) {
       messenger.showSnackBar(

@@ -63,8 +63,8 @@ lib/
 │   │   │   ├── add_transaction_page.dart  # Criação e edição unificadas; aceita `TransactionModel?` opcional
 │   │   │   └── transactions_page.dart     # State público (TransactionsPageState); swipe-to-edit/delete; onTap abre bottom sheet de detalhe; showSwipeHint() acionado pelo dashboard na 1ª visita da sessão; botão "Exportar extrato" na AppBar
 │   │   ├── repositories/transaction_repository.dart
-│   │   ├── services/transaction_export_service.dart  # Grava o CSV em arquivo temporário e abre o compartilhamento (share_plus)
-│   │   └── utils/transaction_export_utils.dart       # Funções puras: buildTransactionsCsv, encodeCsvUtf8WithBom
+│   │   ├── services/transaction_export_service.dart  # ExportFormat (xlsx/csv); grava o arquivo temporário e abre o compartilhamento (share_plus)
+│   │   └── utils/transaction_export_utils.dart       # Funções puras: buildTransactionsCsv, encodeCsvUtf8WithBom, buildTransactionsXlsx
 │   └── profile/
 │       ├── pages/profile_page.dart
 │       └── utils/profile_synthesis_utils.dart  # Funções puras: filtrarPorPeriodo, calcSubtitulo, calcLabelSecao, pluralLancamento
@@ -142,7 +142,8 @@ lib/
 | `flutter_local_notifications` | Exibe push recebido com o app em foreground |
 | `shared_preferences` | Persistência local das notificações de limite |
 | `intl` | Formatação de moeda e datas |
-| `share_plus` | Compartilhamento do CSV exportado (RF012) |
+| `share_plus` | Compartilhamento do extrato exportado (RF012) |
+| `excel` | Geração do extrato em XLSX (RF012) |
 | `path_provider` | Diretório temporário do arquivo exportado |
 | `google_fonts` | Tipografia |
 
@@ -160,7 +161,7 @@ lib/
 | RF008/RF009 | Limites de gastos por categoria | Implementado (`LimitesScreen`: CRUD, barra de progresso, gráfico donut, clonagem de mês, navegação por mês) |
 | RF010 | Lista de lançamentos com filtros | Implementado |
 | RF011 | Dashboard gráfico | Implementado (`SpendingSummaryCard`: card de gastos com toggle Semana/Semanas) |
-| RF012 | Exportação XLSX/CSV | Parcial (CSV implementado: botão "Exportar extrato" nos Extratos — mês exibido com os filtros ou histórico completo — gerado por `transaction_export_utils.dart` e compartilhado via `share_plus`; XLSX pendente) |
+| RF012 | Exportação XLSX/CSV | Implementado (botão "Exportar extrato" nos Extratos: formato Excel (.xlsx, padrão) ou CSV + período — mês exibido com os filtros ou histórico completo; gerado por `transaction_export_utils.dart` e compartilhado via `share_plus`) |
 | RF013 | Resumos diários via IA — conteúdo educacional financeiro diário via agente | **Pendente** |
 | RF014 | Busca por período/item | Implementado |
 | RF015 | Categorização automática via IA | **Pendente** |
