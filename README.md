@@ -10,7 +10,7 @@ O **Poupaí** é um aplicativo mobile de gestão financeira pessoal com integra�
 - **Gestão de Transações:** Cadastro de receitas e despesas com categorização.
 - **Dashboard Inteligente:** Gráficos intuitivos para visualização de gastos vs. ganhos.
 - **Autenticação:** Suporte a Login por E-mail e Google.
-- **Limites de Gastos:** Limites por categoria com alertas ao atingir 50%, 80% e 100% (no app e via push notification).
+- **Limites de Gastos:** Limites por categoria. A partir de 50% do limite, cada nova despesa na categoria gera um alerta com o % exato usado e quanto falta (no app e via push notification).
 - **IA Coach (Em desenvolvimento):** Insights personalizados sobre sua saúde financeira utilizando a Gemini API.
 
 ## 🛠️ Tecnologias Utilizadas

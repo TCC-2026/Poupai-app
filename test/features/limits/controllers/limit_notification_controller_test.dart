@@ -39,29 +39,36 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('gera alerta de 50% ao atingir metade do limite', () async {
+  test('gera alerta com o % exato ao passar de 50%', () async {
     final controller = LimitNotificationController();
 
-    await controller.checkLimitsCapacity([_limite], [_tx(50)]);
+    await controller.checkLimitsCapacity([_limite], [_tx(63)]);
 
     expect(controller.notifications, hasLength(1));
     final notification = controller.notifications.first;
-    expect(notification.id, 'l1_2026-11_50');
     expect(notification.limiteId, 'l1');
-    expect(notification.message, contains('50%'));
-    expect(notification.message, contains('Alimentação'));
+    expect(notification.title, 'Limite de Alimentação: 63% usado');
+    expect(notification.message, contains('Restam'));
+    expect(notification.message, contains('(37%)'));
   });
 
-  test('gera 50, 80 e 100 quando o gasto passa do limite', () async {
+  test('cada nova despesa acima de 50% gera um novo alerta', () async {
     final controller = LimitNotificationController();
+    final transacoes = [_tx(55)];
 
-    await controller.checkLimitsCapacity([_limite], [_tx(70), _tx(50)]);
+    await controller.checkLimitsCapacity([_limite], transacoes);
+    transacoes.add(_tx(10));
+    await controller.checkLimitsCapacity([_limite], transacoes);
+    transacoes.add(_tx(50));
+    await controller.checkLimitsCapacity([_limite], transacoes);
 
-    expect(
-      controller.notifications.map((n) => n.id).toSet(),
-      {'l1_2026-11_50', 'l1_2026-11_80', 'l1_2026-11_100'},
-    );
+    expect(controller.notifications.map((n) => n.title).toList(), [
+      'Limite de Alimentação ultrapassado',
+      'Limite de Alimentação: 65% usado',
+      'Limite de Alimentação: 55% usado',
+    ]);
     expect(controller.unreadCount, 3);
+    expect(controller.notifications.map((n) => n.id).toSet(), hasLength(3));
   });
 
   test('não gera alerta abaixo de 50%', () async {
@@ -72,7 +79,7 @@ void main() {
     expect(controller.notifications, isEmpty);
   });
 
-  test('não duplica o mesmo nível em chamadas repetidas', () async {
+  test('não repete o alerta se o gasto não mudou', () async {
     final controller = LimitNotificationController();
     final transacoes = [_tx(50)];
 
@@ -80,6 +87,22 @@ void main() {
     await controller.checkLimitsCapacity([_limite], transacoes);
 
     expect(controller.notifications, hasLength(1));
+  });
+
+  test('depois de excluir uma despesa, volta a alertar quando o gasto sobe',
+      () async {
+    final controller = LimitNotificationController();
+    final mercado = _tx(40);
+    final farmacia = _tx(20);
+
+    await controller.checkLimitsCapacity([_limite], [mercado, farmacia]); // 60%
+    await controller.checkLimitsCapacity([_limite], [mercado]); // 40%, sem alerta
+    expect(controller.notifications, hasLength(1));
+
+    await controller.checkLimitsCapacity([_limite], [mercado, _tx(15)]); // 55%
+    expect(controller.notifications, hasLength(2));
+    expect(controller.notifications.first.title,
+        'Limite de Alimentação: 55% usado');
   });
 
   test('ignora transações de outra categoria, de outro mês e receitas',
@@ -114,7 +137,7 @@ void main() {
     final controller = LimitNotificationController();
     await controller.checkLimitsCapacity([_limite], [_tx(50)]);
 
-    controller.markAsRead('l1_2026-11_50');
+    controller.markAsRead(controller.notifications.first.id);
 
     expect(controller.unreadCount, 0);
     expect(controller.notifications.first.isRead, isTrue);
@@ -134,19 +157,35 @@ void main() {
   });
 
   test('restaura o estado ao recriar o controller', () async {
-    final transacoes = [_tx(120)];
+    final transacoes = [_tx(60)];
     final primeiro = LimitNotificationController();
     await primeiro.checkLimitsCapacity([_limite], transacoes);
-    primeiro.markAsRead('l1_2026-11_50');
+    transacoes.add(_tx(30));
+    await primeiro.checkLimitsCapacity([_limite], transacoes);
+    primeiro.markAsRead(primeiro.notifications.last.id);
     await _flush();
 
     final novo = LimitNotificationController();
     await novo.checkLimitsCapacity([], []);
 
-    expect(novo.notifications, hasLength(3));
-    expect(novo.unreadCount, 2);
+    expect(novo.notifications, hasLength(2));
+    expect(novo.unreadCount, 1);
 
+    // O último gasto alertado também foi restaurado: não repete.
     await novo.checkLimitsCapacity([_limite], transacoes);
-    expect(novo.notifications, hasLength(3));
+    expect(novo.notifications, hasLength(2));
+  });
+
+  test('descarta o estado antigo dos níveis 50/80/100', () async {
+    SharedPreferences.setMockInitialValues({
+      'limit_logical_alerts': ['l1_2026-11_50'],
+    });
+    final controller = LimitNotificationController();
+
+    await controller.checkLimitsCapacity([_limite], [_tx(63)]);
+
+    expect(controller.notifications, hasLength(1));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('limit_logical_alerts'), isFalse);
   });
 }

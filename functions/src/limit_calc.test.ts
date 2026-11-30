@@ -2,7 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  computeReachedLevels,
+  buildAlertText,
+  computeCategorySpending,
+  decideAlert,
+  formatBRL,
   getAlertId,
   getPeriod,
   LimitData,
@@ -18,9 +21,12 @@ function expense(value: number, overrides: Partial<TransactionData> = {}): Trans
   return { value, category: "Alimentação", type: "expense", date: NOV, ...overrides };
 }
 
-function levels(transactions: TransactionData[], limits: LimitData[] = [LIMIT]): number[] {
-  return computeReachedLevels(transactions, limits, "2026-11").map((r) => r.level);
+function spent(transactions: TransactionData[], limits: LimitData[] = [LIMIT]): number[] {
+  return computeCategorySpending(transactions, limits, "2026-11").map((s) => s.spent);
 }
+
+// Intl usa espaço não separável entre "R$" e o número.
+const brl = (text: string) => text.replace(/ /g, " ");
 
 test("getPeriod lê string ISO", () => {
   assert.equal(getPeriod({ date: NOV }), "2026-11");
@@ -36,55 +42,104 @@ test("getPeriod devolve undefined para data inválida ou ausente", () => {
   assert.equal(getPeriod(undefined), undefined);
 });
 
-test("gasto de 50% atinge só o nível 50", () => {
-  assert.deepEqual(computeReachedLevels([expense(50)], [LIMIT], "2026-11"), [
-    { category: "Alimentação", level: 50, spent: 50, limit: 100 },
-  ]);
+test("computeCategorySpending soma as despesas da categoria no período", () => {
+  assert.deepEqual(
+    computeCategorySpending([expense(30), expense(25)], [LIMIT], "2026-11"),
+    [{ category: "Alimentação", spent: 55, limit: 100 }],
+  );
 });
 
-test("gasto de 79,99% atinge só o nível 50", () => {
-  assert.deepEqual(levels([expense(79.99)]), [50]);
+test("computeCategorySpending devolve gasto zero se não houver despesas", () => {
+  assert.deepEqual(spent([]), [0]);
 });
 
-test("gasto de 80% atinge 50 e 80", () => {
-  assert.deepEqual(levels([expense(80)]), [50, 80]);
+test("ignora receitas, outra categoria, outro período e valor inválido", () => {
+  assert.deepEqual(
+    spent([
+      expense(100, { type: "income" }),
+      expense(100, { category: "Transporte" }),
+      expense(100, { date: OUT }),
+      expense(Number.NaN),
+      expense(10),
+    ]),
+    [10],
+  );
 });
 
-test("gasto acima do limite atinge 50, 80 e 100", () => {
-  assert.deepEqual(levels([expense(130)]), [50, 80, 100]);
+test("ignora limite zero, negativo, não numérico ou sem categoria", () => {
+  assert.deepEqual(spent([expense(500)], [{ tipo: "Alimentação", limitemax: 0 }]), []);
+  assert.deepEqual(spent([expense(500)], [{ tipo: "Alimentação", limitemax: -5 }]), []);
+  assert.deepEqual(spent([expense(500)], [{ tipo: "Alimentação", limitemax: "x" }]), []);
+  assert.deepEqual(spent([expense(500)], [{ limitemax: 100 }]), []);
 });
 
-test("soma várias despesas da mesma categoria", () => {
-  const [reached] = computeReachedLevels([expense(30), expense(25)], [LIMIT], "2026-11");
-  assert.equal(reached.spent, 55);
+test("computeCategorySpending filtra pelas categorias pedidas", () => {
+  const limits = [LIMIT, { tipo: "Transporte", limitemax: 50 }];
+  const result = computeCategorySpending(
+    [expense(10), expense(20, { category: "Transporte" })],
+    limits,
+    "2026-11",
+    new Set(["Transporte"]),
+  );
+  assert.deepEqual(result, [{ category: "Transporte", spent: 20, limit: 50 }]);
 });
 
-test("ignora receitas", () => {
-  assert.deepEqual(levels([expense(100, { type: "income" })]), []);
+test("decideAlert: abaixo de 50% não alerta", () => {
+  assert.deepEqual(decideAlert(49.99, 100, 0), { alert: false, lastSpent: 0 });
 });
 
-test("ignora despesas de outra categoria", () => {
-  assert.deepEqual(levels([expense(100, { category: "Transporte" })]), []);
+test("decideAlert: a partir de 50% alerta e guarda o gasto", () => {
+  assert.deepEqual(decideAlert(50, 100, 0), { alert: true, lastSpent: 50 });
 });
 
-test("ignora despesas de outro período", () => {
-  assert.deepEqual(levels([expense(100, { date: OUT })]), []);
+test("decideAlert: cada aumento depois de 50% gera novo alerta", () => {
+  assert.deepEqual(decideAlert(63, 100, 50), { alert: true, lastSpent: 63 });
+  assert.deepEqual(decideAlert(120, 100, 63), { alert: true, lastSpent: 120 });
 });
 
-test("ignora valor não numérico", () => {
-  assert.deepEqual(levels([expense(Number.NaN), expense(50)]), [50]);
+test("decideAlert: mesmo gasto não repete o alerta (reentrega ou edição sem mudar valor)", () => {
+  assert.deepEqual(decideAlert(63, 100, 63), { alert: false, lastSpent: 63 });
 });
 
-test("ignora limite zero, negativo ou não numérico", () => {
-  assert.deepEqual(levels([expense(500)], [{ tipo: "Alimentação", limitemax: 0 }]), []);
-  assert.deepEqual(levels([expense(500)], [{ tipo: "Alimentação", limitemax: -5 }]), []);
-  assert.deepEqual(levels([expense(500)], [{ tipo: "Alimentação", limitemax: "x" }]), []);
+test("decideAlert: gasto que cai rebaixa a referência sem alertar", () => {
+  assert.deepEqual(decideAlert(40, 100, 63), { alert: false, lastSpent: 40 });
+  // e volta a alertar quando sobe de novo
+  assert.deepEqual(decideAlert(55, 100, 40), { alert: true, lastSpent: 55 });
 });
 
-test("ignora limite sem categoria", () => {
-  assert.deepEqual(levels([expense(500)], [{ limitemax: 100 }]), []);
+test("decideAlert compara em centavos (sem ruído de ponto flutuante)", () => {
+  assert.deepEqual(decideAlert(0.1 + 0.2, 0.6, 0.3), { alert: false, lastSpent: 0.3 });
+  assert.equal(decideAlert(0.1 + 0.2, 0.6, 0).alert, true);
+});
+
+test("buildAlertText abaixo de 100%: % usado, valor e % que faltam", () => {
+  const { title, body } = buildAlertText("Alimentação", 252, 400);
+  assert.equal(title, "Limite de Alimentação: 63% usado");
+  assert.equal(brl(body), "Você já usou 63% do limite de Alimentação. Restam R$ 148,00 (37%).");
+});
+
+test("buildAlertText arredonda o % usado para baixo", () => {
+  // 58% exato em ponto flutuante dá 57,999...; em centavos fica certo.
+  assert.equal(buildAlertText("Lazer", 0.58, 1).title, "Limite de Lazer: 58% usado");
+  assert.equal(buildAlertText("Lazer", 99.99, 100).title, "Limite de Lazer: 99% usado");
+});
+
+test("buildAlertText exatamente no limite", () => {
+  const { title, body } = buildAlertText("Alimentação", 400, 400);
+  assert.equal(title, "Limite de Alimentação atingido");
+  assert.equal(body, "Você usou 100% do limite de Alimentação.");
+});
+
+test("buildAlertText acima do limite", () => {
+  const { title, body } = buildAlertText("Alimentação", 448, 400);
+  assert.equal(title, "Limite de Alimentação ultrapassado");
+  assert.equal(brl(body), "Você passou R$ 48,00 do limite de Alimentação (usou 112%).");
+});
+
+test("formatBRL usa o padrão brasileiro", () => {
+  assert.equal(brl(formatBRL(1234.5)), "R$ 1.234,50");
 });
 
 test("getAlertId codifica a categoria", () => {
-  assert.equal(getAlertId("2026-11", "Alimentação", 80), "2026-11_Alimenta%C3%A7%C3%A3o_80");
+  assert.equal(getAlertId("2026-11", "Alimentação"), "2026-11_Alimenta%C3%A7%C3%A3o");
 });
