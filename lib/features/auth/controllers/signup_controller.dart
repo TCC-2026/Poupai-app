@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/utils/password_rules.dart';
 
 class SignupController extends ChangeNotifier {
   final AuthService _authService = AuthService();
@@ -33,10 +34,10 @@ class SignupController extends ChangeNotifier {
   String? errorMessage;
   
   // Password validation state
-  bool get hasMinLength => passwordController.text.length >= 8;
-  bool get hasUppercase => passwordController.text.contains(RegExp(r'[A-Z]'));
-  bool get hasNumber => passwordController.text.contains(RegExp(r'[0-9]'));
-  bool get hasSymbol => passwordController.text.contains(RegExp(r'[!@#%^&*(),.?":{}|<>]'));
+  bool get hasMinLength => PasswordRules.hasMinLength(passwordController.text);
+  bool get hasUppercase => PasswordRules.hasUppercase(passwordController.text);
+  bool get hasNumber => PasswordRules.hasNumber(passwordController.text);
+  bool get hasSymbol => PasswordRules.hasSymbol(passwordController.text);
   
   bool get isPasswordValid => hasMinLength && hasUppercase && hasNumber && hasSymbol;
   bool get passwordsMatch => passwordController.text == confirmPasswordController.text;

@@ -56,7 +56,7 @@ class _DashboardPageState extends State<DashboardPage> {
           }
         },
       ),
-      const ProfilePage(),
+      ProfilePage(notificationController: notificationController),
     ];
   }
 

@@ -25,6 +25,7 @@ class AppColors {
   static const Color positive = Color(0xFF00E676);
   static const Color negative = Color(0xFFFF4D6D);
   static const Color actionEdit = Color(0xFFFF9800);
+  static const Color whatsapp = Color(0xFF25D366);
 
   // Getters para retrocompatibilidade
   static Color get bg => bgDark;
