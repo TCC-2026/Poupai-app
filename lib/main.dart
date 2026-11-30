@@ -8,6 +8,7 @@ import 'core/services/home_widget_service.dart';
 import 'core/services/theme_controller.dart';
 import 'core/services/push_notification_service.dart';
 import 'core/navigation/app_routes.dart';
+import 'core/constants/app_config.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 void main() async {
@@ -30,8 +31,8 @@ void main() async {
     debugPrint('Erro na inicialização: $e');
   }
 
-  // Configura o número do WhatsApp no widget Android (sandbox Twilio — trocar em produção)
-  await HomeWidgetService.setWhatsappPhone('14155238886');
+  // Configura o número do WhatsApp no widget Android (sandbox Twilio — trocar em AppConfig)
+  await HomeWidgetService.setWhatsappPhone(AppConfig.whatsappAgentPhone);
 
   final isLoggedIn = FirebaseAuth.instance.currentUser != null;
   runApp(MainApp(initialRoute: isLoggedIn ? AppRoutes.dashboard : AppRoutes.initial));

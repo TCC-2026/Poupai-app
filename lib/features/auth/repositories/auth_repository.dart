@@ -125,6 +125,48 @@ class AuthRepository implements IAuthRepository {
   }
 
   @override
+  Future<void> updateDisplayName(String name) async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) throw 'Usuário não autenticado.';
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw 'Informe um nome.';
+
+    await user.updateDisplayName(trimmed);
+    await _firestore
+        .collection('users')
+        .doc(user.uid)
+        .set({'name': trimmed}, SetOptions(merge: true));
+    await user.reload();
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = _firebaseAuth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) throw 'Usuário não autenticado.';
+
+    try {
+      final credential =
+          EmailAuthProvider.credential(email: email, password: currentPassword);
+      await user.reauthenticateWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
+        throw 'Senha atual incorreta.';
+      }
+      throw _handleAuthException(e);
+    }
+
+    try {
+      await user.updatePassword(newPassword);
+    } on FirebaseAuthException catch (e) {
+      throw _handleAuthException(e);
+    }
+  }
+
+  @override
   Future<void> reauthenticateWithPassword(String password) async {
     final user = _firebaseAuth.currentUser;
     final email = user?.email;

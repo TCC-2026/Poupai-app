@@ -26,6 +26,17 @@ abstract class IAuthRepository {
   /// Reautentica o usuário atual via Google (contas Google).
   Future<void> reauthenticateWithGoogle();
 
+  /// Troca o nome exibido: atualiza o `displayName` no Firebase Auth e o
+  /// campo `name` em `/users/{uid}`.
+  Future<void> updateDisplayName(String name);
+
+  /// Troca a senha (contas email/senha): reautentica com [currentPassword]
+  /// e grava [newPassword]. Erros já vêm como mensagem em português.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
   /// Exclui definitivamente a conta: apaga `/users/{uid}/transacoes`,
   /// `/users/{uid}/limites`, o documento `/users/{uid}` e o usuário no
   /// Firebase Auth. Requer reautenticação recente (ver métodos acima).

@@ -16,6 +16,7 @@ lib/
 │   ├── constants/
 │   │   ├── app_colors.dart             # Todas as cores do app — usar aqui, nunca inline
 │   │   └── app_categories.dart         # Categorias de receitas e despesas — fonte única de verdade
+│   │   ├── app_config.dart             # AppConfig: número do WhatsApp do agente (whatsappAgentPhone/whatsappAgentUri) e appVersion
 │   ├── navigation/app_routes.dart      # Roteamento centralizado — usar AppRoutes.<nome> nas navegações
 │   ├── interfaces/
 │   │   ├── i_auth_repository.dart      # Contrato para AuthRepository
@@ -25,7 +26,9 @@ lib/
 │   │   ├── home_widget_service.dart    # Atualiza widget Android (saldo) e configura número WhatsApp
 │   │   ├── push_notification_service.dart  # Singleton FCM: permissão, token em users/{uid}.fcmToken, exibe push em foreground
 │   │   └── theme_controller.dart       # ChangeNotifier + singleton `themeController` — importar daqui
-│   ├── utils/currency_formatter.dart
+│   ├── utils/
+│   │   ├── currency_formatter.dart
+│   │   └── password_rules.dart         # PasswordRules (RN003): regras da senha usadas no cadastro e no "Alterar senha"
 │   └── widgets/                        # Componentes reutilizáveis globais
 │       ├── app_button.dart
 │       ├── app_input_field.dart
@@ -66,7 +69,13 @@ lib/
 │   │   ├── services/transaction_export_service.dart  # ExportFormat (xlsx/csv); grava o arquivo temporário e abre o compartilhamento (share_plus)
 │   │   └── utils/transaction_export_utils.dart       # Funções puras: buildTransactionsCsv, encodeCsvUtf8WithBom, buildTransactionsXlsx
 │   └── profile/
-│       ├── pages/profile_page.dart
+│       ├── pages/
+│       │   ├── profile_page.dart                # Perfil: cartão do topo abre "Editar perfil" (nome); menus Notificações, Segurança, Exportar meus dados, Falar com o Poupaí, Ajuda & FAQ, Privacidade e Sobre
+│       │   ├── notification_settings_page.dart  # Status da permissão, atalho para as configurações do Android (app_settings), apagar histórico do sino
+│       │   ├── security_page.dart               # Forma de login; "Alterar senha" (e-mail) via AuthRepository.changePassword
+│       │   ├── help_page.dart                   # FAQ fixo (HelpPage.faq)
+│       │   └── about_privacy_page.dart          # Dados guardados, uso, direitos LGPD, versão e autores
+│       ├── widgets/profile_subpage_scaffold.dart  # ProfileSubpageScaffold, ProfileSectionCard, ProfileParagraph (sem google_fonts, testáveis)
 │       └── utils/profile_synthesis_utils.dart  # Funções puras: filtrarPorPeriodo, calcSubtitulo, calcLabelSecao, pluralLancamento
 └── shared/
     └── widgets/user_avatar.dart
@@ -100,12 +109,13 @@ lib/
 - **Regras do Firestore:** versionadas em `firestore.rules` (referenciado no `firebase.json`). Cada usuário só lê/escreve em `users/{uid}` e subcoleções; todo o resto é negado ao app. Agente e Cloud Functions usam o Admin SDK e ignoram as regras. Publicar **só** com `firebase deploy --only firestore:rules --project poupai-db` (validar antes com `--dry-run`). Pré-requisito: o app não pode consultar `users` fora do próprio documento — por isso a unicidade de telefone é checada pela `isPhoneAvailable`.
 - **Sino de notificações no header:** `FinancialHeader` exibe ícone com badge de contagem de não-lidas. Toque abre `ModalBottomSheet` com lista de notificações; tap em item marca como lida e navega para a aba Limites via `onNotificationTap(limiteId)`.
 - **Navegação notificação → limite:** `_onNotificationTapped` em `_DashboardPageState` muda `_currentIndex` para 2 e chama `_limitesKey.currentState?.destacarLimite(limiteId)` via `addPostFrameCallback`. `destacarLimite` força modo lista, aplica pulse animation no card por 3 s e rola o `ListView` até o item via `ScrollController.animateTo`.
-- **Home Widget Android:** `CustomHomeWidget.kt` lê `balance_summary` e `whatsapp_phone` via plugin `home_widget`. Número do WhatsApp configurado em `main.dart` — trocar para produção antes do lançamento.
+- **Home Widget Android:** `CustomHomeWidget.kt` lê `balance_summary` e `whatsapp_phone` via plugin `home_widget`. Número do WhatsApp vem de `AppConfig.whatsappAgentPhone` (`main.dart` grava no widget) — trocar para produção antes do lançamento.
 - **Recuperação de senha:** `ForgotPasswordPage` + `ForgotPasswordController`. Integra com `FirebaseAuth.sendPasswordResetEmail`. Rota `AppRoutes.forgotPassword`.
 - **Edição/exclusão de transações:** `TransactionTile` é `StatefulWidget` com `AnimationController` para swipe. Sem callbacks (`onEdit`/`onDelete`/`onTap` null) → swipe desabilitado (dashboard inalterado). `peek: true` dispara hint animation (wiggle esquerda→direita→centro, ~620ms) mostrando ambos os lados.
 - **Detail bottom sheet de transação:** `onTap` no `TransactionTile` da tela Extratos abre `ModalBottomSheet` com cabeçalho colorido (valor, categoria, ícone) e cards de data, categoria, descrição. Botões "Fechar" e "Editar" no rodapé.
 - **Hint de swipe (session-based):** `_DashboardPageState` usa `GlobalKey<TransactionsPageState>` e flag estática `_extratosHintShown`. No primeiro `onTap` no tab Extratos da sessão, chama `showSwipeHint()` via `addPostFrameCallback`. `SharedPreferences` removido — hint reseta a cada abertura do app. Padrão idêntico ao `_limitesKey`/`destacarLimite`.
 - **Formulário unificado (criar/editar):** `AddTransactionPage` aceita `TransactionModel? transaction`. Se preenchido → modo edição: campos pré-carregados, toggle de tipo bloqueado (`IgnorePointer` + `Opacity(0.45)`), chama `updateTransaction`. Sem parâmetro → modo criação normal.
+- **Telas do Perfil:** `profile_page.dart` abre as subtelas com `MaterialPageRoute` (sem rota nomeada) usando `ProfileSubpageScaffold`. "Editar perfil" (toque no cartão do topo ou no menu) troca só o **nome** — `AuthRepository.updateDisplayName` atualiza o `displayName` do Firebase Auth e `users/{uid}.name`; o telefone não é editável (é o vínculo com o WhatsApp e passa pela checagem de unicidade). "Segurança" → `AuthRepository.changePassword` (reautentica com a senha atual e chama `updatePassword`; conta Google só vê o aviso de que a senha é do Google). "Notificações" recebe o `LimitNotificationController` da dashboard (`ProfilePage(notificationController:)`), para "Apagar histórico" refletir no sino na hora. "Exportar meus dados" exporta todo o histórico (XLSX/CSV) com `TransactionExportService`. "Falar com o Poupaí" abre `AppConfig.whatsappAgentUri` com `url_launcher` (o `AndroidManifest.xml` já declara `<queries>` para `wa.me`/`com.whatsapp`).
 - **Exclusão definitiva de conta (RF005/RN006):** item "Excluir Conta" na seção CONTA de `profile_page.dart`. Fluxo: dialog de confirmação reforçado (irreversível) → reautenticação (senha via `EmailAuthProvider` em bottom sheet com `AppInputField`, ou popup do Google via `reauthenticateWithCredential`/`reauthenticateWithPopup`, detectado por `user.providerData.first.providerId`) → `AuthRepository.deleteAccount()` apaga em lote `/users/{uid}/transacoes`, `/users/{uid}/limites`, o doc `/users/{uid}` e o usuário no Firebase Auth → `HomeWidgetService.clearWidget()` limpa o widget Android → navega para `AppRoutes.initial` limpando a pilha. Métodos novos em `IAuthRepository`/`AuthRepository`: `reauthenticateWithPassword`, `reauthenticateWithGoogle`, `deleteAccount`. Sem teste automatizado (mesmo padrão do débito técnico #1 — depende de Firebase real); validação manual.
 - **Grid de categorias:** 4 colunas (`crossAxisCount: 4`, `childAspectRatio: 0.85`, ícone 22px, texto 9px) em ambos os modos de `AddTransactionPage`.
 - **Header da dashboard só com Saldo Total:** `FinancialHeader` não recebe mais `receitas`/`despesas` — mostrava um card com Receitas/Despesas/Saldo Mês redundante com a síntese já existente em `profile_page.dart`. `_HomeContent` (`dashboard_page.dart`) não computa mais esses totais mensais, só o `balance` (saldo total) via `fold` sobre todas as transações.
@@ -144,6 +154,8 @@ lib/
 | `intl` | Formatação de moeda e datas |
 | `share_plus` | Compartilhamento do extrato exportado (RF012) |
 | `excel` | Geração do extrato em XLSX (RF012) |
+| `url_launcher` | Abre o WhatsApp do agente ("Falar com o Poupaí") |
+| `app_settings` | Abre as configurações de notificação do Android |
 | `path_provider` | Diretório temporário do arquivo exportado |
 | `google_fonts` | Tipografia |
 
@@ -215,7 +227,7 @@ lib/
 4. **Repositories instanciados nos widgets** — `_HomeContent`, `ProfilePage` etc. criam instâncias diretamente. Sem Riverpod/DI, aceitável no escopo do TCC.
 5. ~~**Unicidade de telefone via collection scan**~~ — resolvido: a consulta `where(phone ==)` roda na Cloud Function `isPhoneAvailable` (Admin SDK) e usa o índice automático de campo único do Firestore; o app não consulta mais a coleção `users`.
 6. **`dataVencimento` ausente em `TransactionModel`** — RF007 prevê data de vencimento em despesas; campo ainda não existe no modelo nem na UI. Ver roadmap no Plano de Sprints.
-7. **Número WhatsApp do widget hardcoded em `main.dart`** — usa sandbox Twilio. Trocar para número de produção antes do lançamento.
+7. **Número WhatsApp do agente é o sandbox da Twilio** — centralizado em `AppConfig.whatsappAgentPhone` (`core/constants/app_config.dart`), usado pelo widget Android e pelo "Falar com o Poupaí". Trocar para o número de produção antes do lançamento.
 8. **Toque na push notification não navega** — `main.dart` chama `PushNotificationService.instance.initialize()` sem `onTap`, e a rota enviada pelas Cloud Functions (`/notifications`) não existe em `AppRoutes`. Tocar no push só abre o app.
 9. **Exclusão de conta não apaga `limitAlerts`** — `AuthRepository.deleteAccount()` apaga `transacoes` e `limites`, mas não a subcoleção `users/{uid}/limitAlerts` criada pela Cloud Function. Subcoleções não são apagadas junto com o documento pai no Firestore → dados órfãos (RN006/LGPD).
 10. **`onWhatsappRegistration` não exportada** — definida em `functions/src/index.ts` mas fora do `export`; não é publicada.
