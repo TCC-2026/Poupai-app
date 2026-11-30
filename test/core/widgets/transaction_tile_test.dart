@@ -39,7 +39,11 @@ void main() {
       expect(find.text('Mercado'), findsOneWidget);
     });
 
-    testWidgets('swipe para a esquerda revela ícones de editar e excluir',
+    // Desde o #18 o swipe executa a ação direto ao soltar depois do limite
+    // (70px): esquerda = editar, direita = excluir. Durante o gesto aparece
+    // só o fundo da ação correspondente.
+
+    testWidgets('arrastando mostra o fundo da ação de cada lado',
         (tester) async {
       await tester.pumpWidget(_wrap(
         SizedBox(
@@ -52,45 +56,39 @@ void main() {
         ),
       ));
 
-      // Swipe completo para a esquerda (mais que 72px de threshold)
-      await tester.drag(find.text('Mercado'), const Offset(-150, 0));
+      final esquerda =
+          await tester.startGesture(tester.getCenter(find.text('Mercado')));
+      await esquerda.moveBy(const Offset(-20, 0)); // vence o touch slop
+      await esquerda.moveBy(const Offset(-40, 0));
+      await tester.pump();
+      expect(find.text('Editar'), findsOneWidget);
+      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+      expect(find.text('Excluir'), findsNothing);
+      await esquerda.up();
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+      final direita =
+          await tester.startGesture(tester.getCenter(find.text('Mercado')));
+      await direita.moveBy(const Offset(20, 0));
+      await direita.moveBy(const Offset(40, 0));
+      await tester.pump();
+      expect(find.text('Excluir'), findsOneWidget);
       expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      expect(find.text('Editar'), findsNothing);
+      await direita.up();
+      await tester.pumpAndSettle();
     });
 
-    testWidgets('toque no botão editar dispara onEdit callback', (tester) async {
-      bool editCalled = false;
+    testWidgets('arrastar para a esquerda além do limite chama onEdit',
+        (tester) async {
+      var editCalled = false;
+      var deleteCalled = false;
       await tester.pumpWidget(_wrap(
         SizedBox(
           width: 400,
           child: TransactionTile(
             transaction: _tx,
             onEdit: () => editCalled = true,
-            onDelete: () {},
-          ),
-        ),
-      ));
-
-      await tester.drag(find.text('Mercado'), const Offset(-150, 0));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byIcon(Icons.edit_outlined));
-      await tester.pump();
-
-      expect(editCalled, isTrue);
-    });
-
-    testWidgets('toque no botão excluir dispara onDelete callback',
-        (tester) async {
-      bool deleteCalled = false;
-      await tester.pumpWidget(_wrap(
-        SizedBox(
-          width: 400,
-          child: TransactionTile(
-            transaction: _tx,
-            onEdit: () {},
             onDelete: () => deleteCalled = true,
           ),
         ),
@@ -99,10 +97,57 @@ void main() {
       await tester.drag(find.text('Mercado'), const Offset(-150, 0));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.delete_outline));
-      await tester.pump();
+      expect(editCalled, isTrue);
+      expect(deleteCalled, isFalse);
+      // O tile volta ao lugar depois da ação.
+      expect(find.text('Editar'), findsNothing);
+    });
+
+    testWidgets('arrastar para a direita além do limite chama onDelete',
+        (tester) async {
+      var editCalled = false;
+      var deleteCalled = false;
+      await tester.pumpWidget(_wrap(
+        SizedBox(
+          width: 400,
+          child: TransactionTile(
+            transaction: _tx,
+            onEdit: () => editCalled = true,
+            onDelete: () => deleteCalled = true,
+          ),
+        ),
+      ));
+
+      await tester.drag(find.text('Mercado'), const Offset(150, 0));
+      await tester.pumpAndSettle();
 
       expect(deleteCalled, isTrue);
+      expect(editCalled, isFalse);
+      expect(find.text('Excluir'), findsNothing);
+    });
+
+    testWidgets('soltar antes do limite não executa nenhuma ação',
+        (tester) async {
+      var editCalled = false;
+      var deleteCalled = false;
+      await tester.pumpWidget(_wrap(
+        SizedBox(
+          width: 400,
+          child: TransactionTile(
+            transaction: _tx,
+            onEdit: () => editCalled = true,
+            onDelete: () => deleteCalled = true,
+          ),
+        ),
+      ));
+
+      await tester.drag(find.text('Mercado'), const Offset(-50, 0));
+      await tester.pumpAndSettle();
+      await tester.drag(find.text('Mercado'), const Offset(50, 0));
+      await tester.pumpAndSettle();
+
+      expect(editCalled, isFalse);
+      expect(deleteCalled, isFalse);
     });
 
     testWidgets('onTap é chamado ao tocar no tile sem swipe aberto',
