@@ -6,6 +6,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/constants/app_categories.dart';
 import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
+import '../services/transaction_export_service.dart';
 import 'add_transaction_page.dart';
 
 class TransactionsPage extends StatefulWidget {
@@ -26,6 +27,13 @@ class TransactionsPageState extends State<TransactionsPage> {
   final Set<String> _activeFilters = {};
 
   bool _swipeHintShown = true;
+
+  // Últimos dados exibidos, guardados para a exportação (RF012).
+  final _exportService = TransactionExportService();
+  List<TransactionModel> _lastAll = [];
+  List<TransactionModel> _lastFiltered = [];
+  String _lastMonth = '';
+  bool _isExporting = false;
 
   final List<String> _filterOptions = [
     'Todos',
@@ -158,6 +166,89 @@ class TransactionsPageState extends State<TransactionsPage> {
     }
   }
 
+  Future<void> _showExportOptions(BuildContext context) async {
+    if (_isExporting) return;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final onlyMonth = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: isDark ? AppColors.modalSurfaceDark : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              child: Text(
+                'Exportar extrato (CSV)',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(ctx).colorScheme.onSurface,
+                ),
+              ),
+            ),
+            ListTile(
+              leading: Icon(Icons.calendar_month_outlined,
+                  color: AppColors.primary),
+              title: const Text('Mês exibido (com os filtros)'),
+              subtitle:
+                  _lastMonth.isEmpty ? null : Text(_monthLabel(_lastMonth)),
+              onTap: () => Navigator.pop(ctx, true),
+            ),
+            ListTile(
+              leading: Icon(Icons.history, color: AppColors.primary),
+              title: const Text('Todo o histórico'),
+              onTap: () => Navigator.pop(ctx, false),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (onlyMonth == null || !context.mounted) return;
+
+    final transactions = onlyMonth ? _lastFiltered : _lastAll;
+    final messenger = ScaffoldMessenger.of(context);
+    if (transactions.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Nenhum lançamento para exportar.')),
+      );
+      return;
+    }
+
+    setState(() => _isExporting = true);
+    try {
+      await _exportService.shareCsv(
+        transactions,
+        fileName: onlyMonth
+            ? 'poupai_extrato_$_lastMonth.csv'
+            : 'poupai_extrato_completo.csv',
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Não foi possível exportar o extrato.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  Widget _circleIcon(IconData icon, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.cardDark : AppColors.surfaceLight,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon,
+          color: isDark ? Colors.white70 : Colors.black54, size: 20),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -203,19 +294,27 @@ class TransactionsPageState extends State<TransactionsPage> {
                 _searchController.clear();
               }),
             )
-          else
+          else ...[
             IconButton(
-              icon: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.cardDark : AppColors.surfaceLight,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.search,
-                    color: isDark ? Colors.white70 : Colors.black54, size: 20),
-              ),
+              tooltip: 'Exportar extrato',
+              icon: _isExporting
+                  ? const SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: Padding(
+                        padding: EdgeInsets.all(8),
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : _circleIcon(Icons.file_download_outlined, isDark),
+              onPressed:
+                  _isExporting ? null : () => _showExportOptions(context),
+            ),
+            IconButton(
+              icon: _circleIcon(Icons.search, isDark),
               onPressed: () => setState(() => _isSearching = true),
             ),
+          ],
           const SizedBox(width: 10),
         ],
       ),
@@ -237,6 +336,11 @@ class TransactionsPageState extends State<TransactionsPage> {
           final filtered = effectiveMonth.isEmpty
               ? <TransactionModel>[]
               : _applyFilters(allTransactions, effectiveMonth);
+
+          // Guardados para a exportação; não precisam de setState.
+          _lastAll = allTransactions;
+          _lastFiltered = filtered;
+          _lastMonth = effectiveMonth;
 
           double totalIncome = 0;
           double totalExpense = 0;
