@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -103,15 +105,24 @@ class AuthRepository implements IAuthRepository {
 
   @override
   Future<void> signOut() async {
+    // Só contas Google têm credencial do Google para limpar. Ler antes do
+    // signOut do Firebase, que zera o currentUser.
+    final usedGoogle = _firebaseAuth.currentUser?.providerData
+            .any((p) => p.providerId == 'google.com') ??
+        false;
+
     try {
       await _firebaseAuth.signOut();
     } catch (_) {}
+
     // GoogleSignIn.signOut() em web requer o script GIS no index.html.
     // Sem ele, a chamada pode bloquear — ignoramos no web.
-    if (!kIsWeb) {
-      try {
-        await _googleSignIn.signOut();
-      } catch (_) {}
+    // No Android ele chama o Credential Manager (clearCredentialState), que
+    // passa pelo Google Play Services e leva alguns segundos: roda em segundo
+    // plano para não segurar a saída do app. A sessão do app já acabou no
+    // signOut do Firebase acima.
+    if (!kIsWeb && usedGoogle) {
+      unawaited(_googleSignIn.signOut().then((_) {}, onError: (_) {}));
     }
   }
 
