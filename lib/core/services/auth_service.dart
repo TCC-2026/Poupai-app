@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
 class AuthService {
@@ -8,6 +9,30 @@ class AuthService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+
+  /// Mesma região da Cloud Function `isPhoneAvailable` (functions/src/phone_availability.ts).
+  final FirebaseFunctions _functions =
+      FirebaseFunctions.instanceFor(region: 'southamerica-east1');
+
+  static const _phoneTakenMessage =
+      'Este número de telefone já está cadastrado em outra conta.';
+
+  /// Checa a unicidade do telefone pela Cloud Function `isPhoneAvailable`,
+  /// sem ler a coleção `users` (fechada pelas regras do Firestore).
+  /// Falha fechado: sem resposta da função, o cadastro não continua.
+  Future<bool> _isPhoneAvailable(String phone) async {
+    try {
+      final result =
+          await _functions.httpsCallable('isPhoneAvailable').call({'phone': phone});
+      // No Android o retorno chega como Map<Object?, Object?>; não fazer cast tipado.
+      final available = (result.data as Map)['available'];
+      if (available is! bool) throw StateError('Resposta inesperada: ${result.data}');
+      return available;
+    } catch (e) {
+      debugPrint('Erro ao verificar telefone (isPhoneAvailable): $e');
+      throw 'Não foi possível verificar o telefone. Verifique sua conexão e tente novamente.';
+    }
+  }
 
   /// Registra um novo usuário com e-mail e senha e salva no banco de dados
   Future<UserCredential> registerWithEmailAndPassword({
@@ -18,15 +43,8 @@ class AuthService {
     String? phone,
   }) async {
     // Verifica unicidade do telefone antes de criar qualquer registro
-    if (phone != null && phone.isNotEmpty) {
-      final existing = await _firestore
-          .collection('users')
-          .where('phone', isEqualTo: phone)
-          .limit(1)
-          .get();
-      if (existing.docs.isNotEmpty) {
-        throw 'Este número de telefone já está cadastrado em outra conta.';
-      }
+    if (phone != null && phone.isNotEmpty && !await _isPhoneAvailable(phone)) {
+      throw _phoneTakenMessage;
     }
 
     UserCredential? userCredential;
@@ -153,17 +171,9 @@ class AuthService {
     if (user == null) throw 'Usuário não autenticado';
 
     try {
-      // Verifica unicidade do telefone (exclui o próprio usuário da busca)
-      if (phone.isNotEmpty) {
-        final existing = await _firestore
-            .collection('users')
-            .where('phone', isEqualTo: phone)
-            .limit(1)
-            .get();
-        final alreadyOwned = existing.docs.any((doc) => doc.id == user.uid);
-        if (existing.docs.isNotEmpty && !alreadyOwned) {
-          throw 'Este número de telefone já está cadastrado em outra conta.';
-        }
+      // Verifica unicidade do telefone (a função ignora a conta do próprio usuário)
+      if (phone.isNotEmpty && !await _isPhoneAvailable(phone)) {
+        throw _phoneTakenMessage;
       }
 
       // Atualiza o nome de exibição se necessário
