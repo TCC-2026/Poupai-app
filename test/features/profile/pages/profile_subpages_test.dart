@@ -90,7 +90,8 @@ void main() {
           ],
         ),
       );
-      expect(controller.notifications, isNotEmpty);
+      // A partir de 50%, um aviso por aumento de gasto: 120% gera 1 aviso.
+      expect(controller.notifications, hasLength(1));
 
       await tester.pumpWidget(
         _app(
@@ -102,10 +103,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Apagar histórico'), 200);
-      expect(
-        find.text('${controller.notifications.length} avisos no histórico'),
-        findsOneWidget,
-      );
+      expect(find.text('1 aviso no histórico'), findsOneWidget);
 
       await tester.tap(find.text('Apagar histórico'));
       await tester.pumpAndSettle();
