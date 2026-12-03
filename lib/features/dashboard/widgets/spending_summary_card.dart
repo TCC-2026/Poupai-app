@@ -98,29 +98,47 @@ class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
               ),
               if (deltaPercent != null) ...[
                 const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 5),
-                  child: Row(
-                    children: [
-                      Icon(
-                        deltaIsIncrease ? Icons.arrow_upward : Icons.arrow_downward,
-                        size: 16,
-                        color: deltaIsIncrease ? AppColors.negative : AppColors.positive,
-                      ),
-                      Text(
-                        '${deltaPercent.abs().toStringAsFixed(0)}%',
-                        style: GoogleFonts.inter(
+                _withDeltaExplanation(
+                  summary,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Row(
+                      children: [
+                        Icon(
+                          deltaIsIncrease ? Icons.arrow_upward : Icons.arrow_downward,
+                          size: 16,
                           color: deltaIsIncrease ? AppColors.negative : AppColors.positive,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
                         ),
-                      ),
-                    ],
+                        Text(
+                          '${deltaPercent.abs().toStringAsFixed(0)}%',
+                          style: GoogleFonts.inter(
+                            color: deltaIsIncrease ? AppColors.negative : AppColors.positive,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ],
           ),
+          if (deltaPercent != null)
+            _withDeltaExplanation(
+              summary,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'vs. ${summary.comparisonLabel}',
+                    style: GoogleFonts.inter(color: textTertiary, fontSize: 12),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.info_outline, size: 13, color: textTertiary),
+                ],
+              ),
+            ),
           const SizedBox(height: 24),
           SpendingBarsChart(
             // Trocar de aba/período recria o gráfico e fecha o balão.
@@ -132,6 +150,31 @@ class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Tocar na % ou no "vs. …" explica com o que o gasto está sendo comparado.
+  Widget _withDeltaExplanation(SpendingSummary summary, Widget child) {
+    final label = summary.comparisonLabel;
+    final isWeek = _mode == _PeriodMode.week;
+    final isCurrent = _offset == 0;
+    final String comparedTo;
+    if (isWeek) {
+      comparedTo = isCurrent
+          ? '$label: a semana passada até o mesmo dia da semana.'
+          : '$label: a semana anterior inteira.';
+    } else {
+      comparedTo = isCurrent
+          ? '$label: o mês passado até o mesmo dia do mês.'
+          : '$label: o mês anterior inteiro.';
+    }
+    return Tooltip(
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 5),
+      preferBelow: false,
+      message: 'Variação do gasto comparado com $comparedTo\n'
+          '↑ vermelho: gastou mais  ·  ↓ verde: gastou menos',
+      child: child,
     );
   }
 

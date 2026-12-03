@@ -92,6 +92,7 @@ void main() {
         );
         expect(s.bars[0].partialNote, isNull);
         expect(s.deltaPercent, 650); // (150 − 20) / 20 × 100
+        expect(s.comparisonLabel, 'fevereiro');
       },
     );
 
@@ -136,6 +137,7 @@ void main() {
         today: DateTime(2026, 3, 15),
       );
       expect(s.deltaPercent, 100);
+      expect(s.comparisonLabel, '01/02–15/02');
     });
 
     test('dia 31 limita ao último dia do mês anterior', () {
@@ -146,6 +148,7 @@ void main() {
         today: DateTime(2026, 3, 31),
       );
       expect(s.deltaPercent, 100);
+      expect(s.comparisonLabel, '01/02–28/02');
     });
 
     test('deltaPercent é null quando o mês anterior não teve gastos', () {
@@ -156,6 +159,16 @@ void main() {
         today: DateTime(2026, 3, 15),
       );
       expect(s.deltaPercent, isNull);
+    });
+
+    test('no dia 1º compara só com o dia 1º do mês anterior', () {
+      final s = buildMonthSummary(
+        [],
+        year: 2026,
+        month: 3,
+        today: DateTime(2026, 3, 1),
+      );
+      expect(s.comparisonLabel, '01/02');
     });
   });
 
@@ -194,6 +207,7 @@ void main() {
           s.deltaPercent,
           -50,
         ); // anterior: 22/11–25/11 = 70 (27/11 fica fora)
+        expect(s.comparisonLabel, '22/11–25/11');
         expect(
           s.bars.every((b) => b.partialNote == null && b.inPeriod == b.total),
           isTrue,
@@ -209,6 +223,7 @@ void main() {
       );
       expect(s.title, 'Gastos da semana');
       expect(s.total, 170);
+      expect(s.comparisonLabel, '15/11–21/11');
       expect(s.bars.any((b) => b.isPlaceholder), isFalse);
     });
 

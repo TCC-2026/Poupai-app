@@ -50,6 +50,9 @@ class SpendingSummary {
 
   /// Variação % contra o período anterior; null quando o anterior somou 0.
   final double? deltaPercent;
+
+  /// Com o que [deltaPercent] compara: '22/11–25/11', '01/02' ou 'fevereiro'.
+  final String comparisonLabel;
   final List<SpendingBar> bars;
 
   const SpendingSummary({
@@ -57,6 +60,7 @@ class SpendingSummary {
     required this.periodLabel,
     required this.total,
     required this.deltaPercent,
+    required this.comparisonLabel,
     required this.bars,
   });
 }
@@ -107,6 +111,12 @@ double _sum(
     total += t.value;
   }
   return total;
+}
+
+/// 'dd/MM–dd/MM' do intervalo [start, endExclusive), ou só 'dd/MM' se for um dia.
+String _rangeLabel(DateTime start, DateTime endExclusive) {
+  final last = _addDays(endExclusive, -1);
+  return last == start ? _ddMM(start) : '${_ddMM(start)}–${_ddMM(last)}';
 }
 
 double? _delta(double current, double previous) =>
@@ -169,6 +179,7 @@ SpendingSummary buildWeekSummary(
     periodLabel: '${_ddMM(start)} – ${_ddMM(_addDays(end, -1))}',
     total: total,
     deltaPercent: _delta(total, previous),
+    comparisonLabel: _rangeLabel(prevStart, prevEnd),
     bars: bars,
   );
 }
@@ -232,6 +243,9 @@ SpendingSummary buildMonthSummary(
     periodLabel: '${monthName.toUpperCase()} $year',
     total: total,
     deltaPercent: _delta(total, previous),
+    comparisonLabel: isCurrent
+        ? _rangeLabel(prevStart, prevEnd)
+        : _monthNames[prevStart.month - 1],
     bars: bars,
   );
 }
