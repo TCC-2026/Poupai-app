@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -34,11 +36,19 @@ class SpendingBarsChart extends StatefulWidget {
 
 class _SpendingBarsChartState extends State<SpendingBarsChart> {
   static const double _areaHeight = 160;
-  static const double _maxBarHeight = 120;
-  static const double _minBarHeight = 6;
   static const double _labelGap = 8;
+  static const double _labelRowHeight = 16;
+
+  /// Altura da área das barras: o topo vale [_axisTop] e a linha do meio,
+  /// metade dele.
+  static const double _plotHeight = _areaHeight - _labelGap - _labelRowHeight;
+  static const double _minBarHeight = 6;
   static const double _bubbleWidth = 172;
   static const double _bubbleGap = 6;
+
+  /// Quanto o balão pode subir acima da área das barras (o espaço entre o
+  /// valor do card e o gráfico); passou disso, ele desce sobre a barra.
+  static const double _bubbleMaxOverflow = 20;
 
   int? _selected;
 
@@ -53,13 +63,13 @@ class _SpendingBarsChartState extends State<SpendingBarsChart> {
       0,
       (m, b) => b.total > m ? b.total : m,
     );
-    return maxVal <= 0 ? 200.0 : maxVal * 1.3;
+    return niceAxisTop(maxVal);
   }
 
   double _barHeight(SpendingBar bar) {
     if (bar.total <= 0) return 0;
     final fraction = (bar.total / _axisTop).clamp(0.0, 1.0);
-    return (_maxBarHeight * fraction).clamp(_minBarHeight, _maxBarHeight);
+    return (_plotHeight * fraction).clamp(_minBarHeight, _plotHeight);
   }
 
   int? _indexAt(double dx, double width) {
@@ -110,18 +120,22 @@ class _SpendingBarsChartState extends State<SpendingBarsChart> {
                       children: [
                         Expanded(child: _buildBarsArea(width)),
                         const SizedBox(height: _labelGap),
-                        Row(
-                          children: widget.bars
-                              .map(
-                                (b) => Expanded(
-                                  child: Text(
-                                    b.label,
-                                    textAlign: TextAlign.center,
-                                    style: labelStyle,
+                        SizedBox(
+                          height: _labelRowHeight,
+                          child: Row(
+                            children: widget.bars
+                                .map(
+                                  (b) => Expanded(
+                                    child: Text(
+                                      b.label,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      style: labelStyle,
+                                    ),
                                   ),
-                                ),
-                              )
-                              .toList(),
+                                )
+                                .toList(),
+                          ),
                         ),
                       ],
                     ),
@@ -132,8 +146,42 @@ class _SpendingBarsChartState extends State<SpendingBarsChart> {
           ),
         ),
         const SizedBox(width: 8),
-        Text('R\$ ${_axisTop.toInt()}', style: labelStyle),
+        _buildAxisLabels(labelStyle),
       ],
+    );
+  }
+
+  /// Valores do eixo à direita, centralizados nas linhas do topo e do meio.
+  Widget _buildAxisLabels(TextStyle style) {
+    final top = formatAxisValue(_axisTop);
+    final middle = formatAxisValue(_axisTop / 2);
+    // Cada rótulo fica centralizado na sua linha (FractionalTranslation só
+    // move a pintura). O mais comprido fica fora do Positioned para dar a
+    // largura ao Stack.
+    Widget label(double y, String text) => Padding(
+      padding: EdgeInsets.only(top: y),
+      child: FractionalTranslation(
+        translation: const Offset(0, -0.5),
+        child: Text(text, style: style),
+      ),
+    );
+    final topLabel = label(0, top);
+    final middleLabel = label(_plotHeight / 2, middle);
+    final topIsWider = top.length >= middle.length;
+    return SizedBox(
+      height: _plotHeight,
+      child: Stack(
+        alignment: Alignment.topRight,
+        clipBehavior: Clip.none,
+        children: [
+          topIsWider ? topLabel : middleLabel,
+          Positioned(
+            top: 0,
+            right: 0,
+            child: topIsWider ? middleLabel : topLabel,
+          ),
+        ],
+      ),
     );
   }
 
@@ -142,12 +190,13 @@ class _SpendingBarsChartState extends State<SpendingBarsChart> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: Container(height: 1, color: widget.gridColor),
-        ),
+        for (final y in const [0.0, _plotHeight / 2])
+          Positioned(
+            top: y,
+            left: 0,
+            right: 0,
+            child: Container(height: 1, color: widget.gridColor),
+          ),
         Positioned.fill(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -215,54 +264,98 @@ class _SpendingBarsChartState extends State<SpendingBarsChart> {
         : AppColors.textPrimaryLight;
     final bubbleWidth = _bubbleWidth > width ? width : _bubbleWidth;
     final slot = width / widget.bars.length;
-    final centered = slot * index + slot / 2 - bubbleWidth / 2;
-    final left = centered.clamp(0.0, width - bubbleWidth);
     final base = widget.textStyle.copyWith(color: AppColors.textPrimaryDark);
 
-    return Positioned(
-      left: left,
-      bottom: _barHeight(bar) + _bubbleGap,
-      width: bubbleWidth,
-      child: IgnorePointer(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    return Positioned.fill(
+      child: CustomSingleChildLayout(
+        delegate: _BubbleLayout(
+          centerX: slot * index + slot / 2,
+          maxWidth: bubbleWidth,
+          anchorFromBottom: _barHeight(bar) + _bubbleGap,
+          maxOverflow: _bubbleMaxOverflow,
+        ),
+        child: _bubbleContent(bar, background, base),
+      ),
+    );
+  }
+
+  Widget _bubbleContent(SpendingBar bar, Color background, TextStyle base) {
+    return IgnorePointer(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              bar.detailTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: base.copyWith(
+                fontSize: 11,
+                color: AppColors.textSecondaryDark,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              CurrencyFormatter.format(bar.total),
+              style: base.copyWith(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
+            if (bar.partialNote != null) ...[
+              const SizedBox(height: 2),
               Text(
-                bar.detailTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                bar.partialNote!,
                 style: base.copyWith(
                   fontSize: 11,
                   color: AppColors.textSecondaryDark,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                CurrencyFormatter.format(bar.total),
-                style: base.copyWith(fontSize: 14, fontWeight: FontWeight.bold),
-              ),
-              if (bar.partialNote != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  bar.partialNote!,
-                  style: base.copyWith(
-                    fontSize: 11,
-                    color: AppColors.textSecondaryDark,
-                  ),
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Posiciona o balão acima da barra, centralizado nela e preso dentro do
+/// gráfico na horizontal. Se não couber em cima, desce sobre a barra até
+/// subir no máximo [maxOverflow] acima da área.
+class _BubbleLayout extends SingleChildLayoutDelegate {
+  _BubbleLayout({
+    required this.centerX,
+    required this.maxWidth,
+    required this.anchorFromBottom,
+    required this.maxOverflow,
+  });
+
+  final double centerX;
+  final double maxWidth;
+  final double anchorFromBottom;
+  final double maxOverflow;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(maxWidth: maxWidth);
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final left = (centerX - childSize.width / 2)
+        .clamp(0.0, math.max(0.0, size.width - childSize.width))
+        .toDouble();
+    final top = size.height - anchorFromBottom - childSize.height;
+    return Offset(left, math.max(top, -maxOverflow));
+  }
+
+  @override
+  bool shouldRelayout(_BubbleLayout old) =>
+      old.centerX != centerX ||
+      old.maxWidth != maxWidth ||
+      old.anchorFromBottom != anchorFromBottom ||
+      old.maxOverflow != maxOverflow;
 }

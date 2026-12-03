@@ -121,4 +121,25 @@ void main() {
     await t.pump();
     expect(find.text('Semana 2 · 08/03–14/03'), findsNothing);
   });
+
+  testWidgets("eixo mostra topo redondo e o valor do meio", (t) async {
+    await t.pumpWidget(_app(_bars())); // maior barra: 120
+    expect(find.text("R\$ 150"), findsOneWidget);
+    expect(find.text("R\$ 75"), findsOneWidget);
+  });
+
+  testWidgets("sem gastos o eixo vai até 200", (t) async {
+    await t.pumpWidget(
+      _app(const [
+        SpendingBar(
+          label: "Dom",
+          detailTitle: "Dom, 29/11",
+          total: 0,
+          inPeriod: 0,
+        ),
+      ]),
+    );
+    expect(find.text("R\$ 200"), findsOneWidget);
+    expect(find.text("R\$ 100"), findsOneWidget);
+  });
 }

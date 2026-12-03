@@ -124,21 +124,6 @@ class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
               ],
             ],
           ),
-          if (deltaPercent != null)
-            _withDeltaExplanation(
-              summary,
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'vs. ${summary.comparisonLabel}',
-                    style: GoogleFonts.inter(color: textTertiary, fontSize: 12),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.info_outline, size: 13, color: textTertiary),
-                ],
-              ),
-            ),
           const SizedBox(height: 24),
           SpendingBarsChart(
             // Trocar de aba/período recria o gráfico e fecha o balão.
@@ -154,26 +139,14 @@ class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
   }
 
   /// Tocar na % ou no "vs. …" explica com o que o gasto está sendo comparado.
+
+  /// Tocar na % mostra com o que ela compara.
   Widget _withDeltaExplanation(SpendingSummary summary, Widget child) {
-    final label = summary.comparisonLabel;
-    final isWeek = _mode == _PeriodMode.week;
-    final isCurrent = _offset == 0;
-    final String comparedTo;
-    if (isWeek) {
-      comparedTo = isCurrent
-          ? '$label: a semana passada até o mesmo dia da semana.'
-          : '$label: a semana anterior inteira.';
-    } else {
-      comparedTo = isCurrent
-          ? '$label: o mês passado até o mesmo dia do mês.'
-          : '$label: o mês anterior inteiro.';
-    }
     return Tooltip(
       triggerMode: TooltipTriggerMode.tap,
-      showDuration: const Duration(seconds: 5),
+      showDuration: const Duration(seconds: 3),
       preferBelow: false,
-      message: 'Variação do gasto comparado com $comparedTo\n'
-          '↑ vermelho: gastou mais  ·  ↓ verde: gastou menos',
+      message: 'Variação do gasto vs. ${summary.comparisonLabel}',
       child: child,
     );
   }

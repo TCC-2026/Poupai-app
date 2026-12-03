@@ -236,4 +236,32 @@ void main() {
       expect(s.periodLabel, '27/12 – 02/01');
     });
   });
+
+  group('niceAxisTop', () {
+    test('arredonda para o próximo valor redondo', () {
+      expect(niceAxisTop(188), 200);
+      expect(niceAxisTop(145), 150);
+      expect(niceAxisTop(230), 250);
+      expect(niceAxisTop(1234), 1500);
+      expect(niceAxisTop(52), 60);
+    });
+    test('valor já redondo fica igual', () {
+      expect(niceAxisTop(200), 200);
+      expect(niceAxisTop(1000), 1000);
+    });
+    test('sem gastos usa 200', () => expect(niceAxisTop(0), 200));
+    test('valores pequenos usam no mínimo 10', () {
+      expect(niceAxisTop(3), 10);
+    });
+  });
+
+  group('formatAxisValue', () {
+    test('inteiro sem casas', () => expect(formatAxisValue(200), 'R\$ 200'));
+    test('fração com vírgula', () => expect(formatAxisValue(7.5), 'R\$ 7,5'));
+    test('mil abreviado', () {
+      expect(formatAxisValue(1500), 'R\$ 1,5 mil');
+      expect(formatAxisValue(2000), 'R\$ 2 mil');
+      expect(formatAxisValue(1250), 'R\$ 1,25 mil');
+    });
+  });
 }

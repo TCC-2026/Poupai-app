@@ -249,3 +249,35 @@ SpendingSummary buildMonthSummary(
     bars: bars,
   );
 }
+
+/// Valores "redondos" (× potência de 10) aceitos no topo do eixo do gráfico.
+const _niceSteps = [1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0];
+
+/// Topo do eixo: o menor valor redondo ≥ [maxValue] (188 → 200, 145 → 150).
+/// Sem gastos devolve 200; o mínimo é 10.
+double niceAxisTop(double maxValue) {
+  if (maxValue <= 0) return 200;
+  if (maxValue <= 10) return 10;
+  final magnitude = math
+      .pow(10, (math.log(maxValue) / math.ln10).floor())
+      .toDouble();
+  for (final step in _niceSteps) {
+    final candidate = step * magnitude;
+    if (candidate >= maxValue - 1e-9) return candidate;
+  }
+  return 10 * magnitude;
+}
+
+String _compactNumber(double value) {
+  if (value == value.roundToDouble()) return value.toInt().toString();
+  return value
+      .toStringAsFixed(2)
+      .replaceFirst(RegExp(r'0+$'), '')
+      .replaceAll('.', ',');
+}
+
+/// Rótulo do eixo: 'R$ 200', 'R$ 7,5', 'R$ 1,5 mil'.
+String formatAxisValue(double value) {
+  if (value >= 1000) return 'R\$ ${_compactNumber(value / 1000)} mil';
+  return 'R\$ ${_compactNumber(value)}';
+}
