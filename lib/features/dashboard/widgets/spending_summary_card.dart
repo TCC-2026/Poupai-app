@@ -1,23 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../transactions/models/transaction_model.dart';
+import '../utils/spending_period_utils.dart';
+import 'spending_bars_chart.dart';
 
-enum _PeriodMode { week, weeks }
-
-class _Bar {
-  final String label;
-  final double value;
-  final bool isPlaceholder;
-
-  _Bar({required this.label, required this.value, this.isPlaceholder = false});
-}
+enum _PeriodMode { week, month }
 
 /// Card de resumo de gastos no estilo "hero stat": valor total + variação
 /// percentual vs. período anterior, com um mini gráfico de barras em pílula.
-/// Alterna entre "Semana" (por dia) e "Semanas" (últimas [weeksCount] semanas).
+/// Alterna entre "Semana" (Dom→Sáb, uma barra por dia) e "Mês" (uma barra por
+/// semana do mês), com setinhas para navegar entre períodos passados.
 class SpendingSummaryCard extends StatefulWidget {
   final List<TransactionModel> transactions;
 
@@ -28,81 +22,41 @@ class SpendingSummaryCard extends StatefulWidget {
 }
 
 class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
-  static const int weeksCount = 4;
-  static const double maxBarHeight = 120;
-
   _PeriodMode _mode = _PeriodMode.week;
 
-  DateTime _mondayOf(DateTime date) => date.subtract(Duration(days: date.weekday - 1));
+  /// 0 = período atual, −1 = anterior, e assim por diante.
+  int _offset = 0;
 
-  double _sumExpenses(DateTime start, DateTime endExclusive) {
-    return widget.transactions
-        .where((tx) =>
-            tx.type == TransactionType.expense &&
-            !tx.date.isBefore(start) &&
-            tx.date.isBefore(endExclusive))
-        .fold<double>(0, (sum, tx) => sum + tx.value);
+  SpendingSummary _buildSummary(DateTime today) {
+    if (_mode == _PeriodMode.week) {
+      final s = sundayOf(today);
+      return buildWeekSummary(
+        widget.transactions,
+        weekStart: DateTime(s.year, s.month, s.day + 7 * _offset),
+        today: today,
+      );
+    }
+    final month = DateTime(today.year, today.month + _offset);
+    return buildMonthSummary(
+      widget.transactions,
+      year: month.year,
+      month: month.month,
+      today: today,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final today = DateTime.now();
-    final todayDate = DateTime(today.year, today.month, today.day);
 
     final textSecondary = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
     final textTertiary = isDark ? AppColors.textTertiaryDark : AppColors.textSecondaryLight.withValues(alpha: 0.6);
     final gridColor = isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06);
 
-    final String title;
-    final double total;
-    final double previousTotal;
-    final List<_Bar> bars;
-
-    if (_mode == _PeriodMode.week) {
-      final monday = _mondayOf(todayDate);
-      const dayLabels = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-      bars = List.generate(7, (i) {
-        final day = monday.add(Duration(days: i));
-        final isFuture = day.isAfter(todayDate);
-        final value = isFuture ? 0.0 : _sumExpenses(day, day.add(const Duration(days: 1)));
-        return _Bar(label: dayLabels[i], value: value, isPlaceholder: isFuture);
-      });
-
-      title = 'Gastos essa semana';
-      total = _sumExpenses(monday, todayDate.add(const Duration(days: 1)));
-
-      final prevMonday = monday.subtract(const Duration(days: 7));
-      final prevEnd = todayDate.subtract(const Duration(days: 7)).add(const Duration(days: 1));
-      previousTotal = _sumExpenses(prevMonday, prevEnd);
-    } else {
-      final currentMonday = _mondayOf(todayDate);
-      bars = List.generate(weeksCount, (i) {
-        final weeksAgo = weeksCount - 1 - i;
-        final start = currentMonday.subtract(Duration(days: 7 * weeksAgo));
-        final end = start.add(const Duration(days: 7));
-        return _Bar(label: DateFormat('dd/MM').format(start), value: _sumExpenses(start, end));
-      });
-
-      title = 'Gastos nas últimas $weeksCount semanas';
-      final periodStart = currentMonday.subtract(Duration(days: 7 * (weeksCount - 1)));
-      final periodEnd = currentMonday.add(const Duration(days: 7));
-      total = _sumExpenses(periodStart, periodEnd);
-
-      final prevPeriodStart = periodStart.subtract(Duration(days: 7 * weeksCount));
-      previousTotal = _sumExpenses(prevPeriodStart, periodStart);
-    }
-
-    double? deltaPercent;
-    bool deltaIsIncrease = false;
-    if (previousTotal > 0) {
-      deltaPercent = ((total - previousTotal) / previousTotal) * 100;
-      deltaIsIncrease = total > previousTotal;
-    }
-
-    final maxVal = bars.fold<double>(0, (m, b) => b.value > m ? b.value : m);
-    final axisTop = maxVal <= 0 ? 200.0 : maxVal * 1.3;
+    final summary = _buildSummary(DateTime.now());
+    final deltaPercent = summary.deltaPercent;
+    final deltaIsIncrease = deltaPercent != null && deltaPercent > 0;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -122,17 +76,19 @@ class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(title, style: GoogleFonts.inter(color: textSecondary, fontSize: 14)),
+                child: Text(summary.title, style: GoogleFonts.inter(color: textSecondary, fontSize: 14)),
               ),
               _buildToggle(textSecondary),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
+          _buildPeriodNavigator(summary.periodLabel, textSecondary, textTertiary),
+          const SizedBox(height: 4),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                CurrencyFormatter.format(total),
+                CurrencyFormatter.format(summary.total),
                 style: GoogleFonts.inter(
                   color: theme.colorScheme.onSurface,
                   fontSize: 30,
@@ -142,95 +98,93 @@ class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
               ),
               if (deltaPercent != null) ...[
                 const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 5),
-                  child: Row(
-                    children: [
-                      Icon(
-                        deltaIsIncrease ? Icons.arrow_upward : Icons.arrow_downward,
-                        size: 16,
-                        color: deltaIsIncrease ? AppColors.negative : AppColors.positive,
-                      ),
-                      Text(
-                        '${deltaPercent.abs().toStringAsFixed(0)}%',
-                        style: GoogleFonts.inter(
+                _withDeltaExplanation(
+                  summary,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Row(
+                      children: [
+                        Icon(
+                          deltaIsIncrease ? Icons.arrow_upward : Icons.arrow_downward,
+                          size: 16,
                           color: deltaIsIncrease ? AppColors.negative : AppColors.positive,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
                         ),
-                      ),
-                    ],
+                        Text(
+                          '${deltaPercent.abs().toStringAsFixed(0)}%',
+                          style: GoogleFonts.inter(
+                            color: deltaIsIncrease ? AppColors.negative : AppColors.positive,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ],
           ),
           const SizedBox(height: 24),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 160,
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: Container(height: 1, color: gridColor),
-                      ),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: bars.map((bar) => Expanded(
-                          child: _buildBarColumn(bar, axisTop, textTertiary),
-                        )).toList(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'R\$ ${axisTop.toInt()}',
-                style: GoogleFonts.inter(color: textTertiary, fontSize: 11),
-              ),
-            ],
+          SpendingBarsChart(
+            // Trocar de aba/período recria o gráfico e fecha o balão.
+            key: ValueKey('${_mode.name}$_offset'),
+            bars: summary.bars,
+            textStyle: GoogleFonts.inter(),
+            labelColor: textTertiary,
+            gridColor: gridColor,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBarColumn(_Bar bar, double axisTop, Color textTertiary) {
-    final heightFraction = axisTop <= 0 ? 0.0 : (bar.value / axisTop).clamp(0.0, 1.0);
-    final barHeight = bar.value > 0 ? (maxBarHeight * heightFraction).clamp(6.0, maxBarHeight) : 0.0;
+  /// Tocar na % ou no "vs. …" explica com o que o gasto está sendo comparado.
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          if (bar.isPlaceholder)
-            Container(
-              height: 24,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: textTertiary.withValues(alpha: 0.4), width: 1.5),
-              ),
-            )
-          else
-            Container(
-              height: barHeight,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(20),
-              ),
+  /// Tocar na % mostra com o que ela compara.
+  Widget _withDeltaExplanation(SpendingSummary summary, Widget child) {
+    return Tooltip(
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 3),
+      preferBelow: false,
+      message: 'Variação do gasto vs. ${summary.comparisonLabel}',
+      child: child,
+    );
+  }
+
+  Widget _buildPeriodNavigator(String label, Color textSecondary, Color textTertiary) {
+    final canGoForward = _offset < 0;
+    return Row(
+      children: [
+        IconButton(
+          icon: const Icon(Icons.chevron_left),
+          color: textSecondary,
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          tooltip: 'Período anterior',
+          onPressed: () => setState(() => _offset--),
+        ),
+        Expanded(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              color: textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.5,
             ),
-          const SizedBox(height: 8),
-          Text(bar.label, style: GoogleFonts.inter(color: textTertiary, fontSize: 11)),
-        ],
-      ),
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.chevron_right),
+          color: textSecondary,
+          disabledColor: textTertiary.withValues(alpha: 0.3),
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          tooltip: 'Próximo período',
+          onPressed: canGoForward ? () => setState(() => _offset++) : null,
+        ),
+      ],
     );
   }
 
@@ -245,7 +199,7 @@ class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildToggleBtn('Semana', _PeriodMode.week, textSecondary),
-          _buildToggleBtn('Semanas', _PeriodMode.weeks, textSecondary),
+          _buildToggleBtn('Mês', _PeriodMode.month, textSecondary),
         ],
       ),
     );
@@ -254,7 +208,10 @@ class _SpendingSummaryCardState extends State<SpendingSummaryCard> {
   Widget _buildToggleBtn(String label, _PeriodMode mode, Color textSecondary) {
     final ativo = _mode == mode;
     return GestureDetector(
-      onTap: () => setState(() => _mode = mode),
+      onTap: () => setState(() {
+        _mode = mode;
+        _offset = 0;
+      }),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
