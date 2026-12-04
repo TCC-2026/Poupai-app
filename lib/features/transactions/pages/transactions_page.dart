@@ -20,6 +20,12 @@ class TransactionsPage extends StatefulWidget {
 class TransactionsPageState extends State<TransactionsPage> {
   final _repository = TransactionRepository();
 
+  // Criado uma vez só: chamar getCombinedTransactions() dentro do build abria
+  // uma assinatura nova a cada setState, o StreamBuilder voltava a "carregando"
+  // e a tela era remontada — a rolagem dos chips voltava para o início.
+  late final Stream<List<TransactionModel>> _transactionsStream =
+      _repository.getCombinedTransactions();
+
   bool _isSearching = false;
   String _searchQuery = '';
   final _searchController = TextEditingController();
@@ -334,9 +340,10 @@ class TransactionsPageState extends State<TransactionsPage> {
         ],
       ),
       body: StreamBuilder<List<TransactionModel>>(
-        stream: _repository.getCombinedTransactions(),
+        stream: _transactionsStream,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
             return Center(
                 child: CircularProgressIndicator(color: AppColors.primary));
           }
