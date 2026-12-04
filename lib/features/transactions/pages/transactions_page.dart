@@ -417,39 +417,52 @@ class TransactionsPageState extends State<TransactionsPage> {
   Widget _monthSelector(BuildContext context, List<String> months,
       String effectiveMonth, bool isDark) {
     if (months.isEmpty) return const SizedBox.shrink();
-    return SizedBox(
+    // Setinhas no lugar da faixa com rolagem; andam só entre os meses com
+    // lançamentos (os mesmos que a faixa mostrava), sem mês vazio.
+    final older = adjacentMonth(months, effectiveMonth, older: true);
+    final newer = adjacentMonth(months, effectiveMonth, older: false);
+    final iconColor = isDark ? Colors.white70 : Colors.black54;
+    final disabledColor = isDark ? Colors.white24 : Colors.black26;
+
+    return Container(
       height: 50,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: months.length,
-        itemBuilder: (context, index) {
-          final ym = months[index];
-          final isSelected = ym == effectiveMonth;
-          return GestureDetector(
-            onTap: () => setState(() => _selectedMonth = ym),
-            child: Container(
-              margin: const EdgeInsets.only(right: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppColors.primary
-                    : (isDark ? AppColors.cardDark : AppColors.surfaceLight),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                _monthLabel(ym),
-                style: TextStyle(
-                  color: isSelected
-                      ? Colors.black
-                      : (isDark ? Colors.white60 : Colors.black54),
-                  fontWeight: FontWeight.bold,
-                ),
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.cardDark : AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.chevron_left),
+            color: iconColor,
+            disabledColor: disabledColor,
+            tooltip: 'Mês anterior',
+            onPressed: older == null
+                ? null
+                : () => setState(() => _selectedMonth = older),
+          ),
+          Expanded(
+            child: Text(
+              monthLabelLong(effectiveMonth),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
               ),
             ),
-          );
-        },
+          ),
+          IconButton(
+            icon: const Icon(Icons.chevron_right),
+            color: iconColor,
+            disabledColor: disabledColor,
+            tooltip: 'Próximo mês',
+            onPressed: newer == null
+                ? null
+                : () => setState(() => _selectedMonth = newer),
+          ),
+        ],
       ),
     );
   }

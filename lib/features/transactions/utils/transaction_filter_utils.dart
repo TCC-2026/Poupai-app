@@ -8,6 +8,29 @@ enum TransactionTypeFilter { all, income, expense }
 String monthKeyOf(DateTime date) =>
     '${date.year}-${date.month.toString().padLeft(2, '0')}';
 
+const _monthNames = [
+  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+];
+
+/// "2026-12" → "Dezembro 2026".
+String monthLabelLong(String ym) {
+  final parts = ym.split('-');
+  return '${_monthNames[int.parse(parts[1]) - 1]} ${parts[0]}';
+}
+
+/// Mês vizinho de [current] na lista [monthsDesc] (do mais novo para o mais
+/// antigo — só os meses com lançamentos). `older: true` é a setinha ‹.
+/// Devolve `null` na ponta da lista ou se [current] não estiver nela.
+String? adjacentMonth(List<String> monthsDesc, String current,
+    {required bool older}) {
+  final i = monthsDesc.indexOf(current);
+  if (i < 0) return null;
+  final j = older ? i + 1 : i - 1;
+  if (j < 0 || j >= monthsDesc.length) return null;
+  return monthsDesc[j];
+}
+
 /// Categorias mostradas nos chips para o tipo escolhido.
 ///
 /// Em "Todos", junta receitas e despesas sem repetir nomes ("Outros" existe

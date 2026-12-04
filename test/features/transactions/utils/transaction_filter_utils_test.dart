@@ -22,6 +22,35 @@ List<String> _ids(List<TransactionModel> list) =>
     list.map((t) => t.id).toList();
 
 void main() {
+  group('navegação de mês', () {
+    // Do mais novo para o mais antigo; outubro sem lançamentos.
+    const months = ['2026-12', '2026-11', '2026-09'];
+
+    test('‹ vai para o mês anterior com lançamentos, pulando o vazio', () {
+      expect(adjacentMonth(months, '2026-12', older: true), '2026-11');
+      expect(adjacentMonth(months, '2026-11', older: true), '2026-09');
+    });
+
+    test('› vai para o mês seguinte com lançamentos', () {
+      expect(adjacentMonth(months, '2026-09', older: false), '2026-11');
+    });
+
+    test('nas pontas não há para onde ir', () {
+      expect(adjacentMonth(months, '2026-09', older: true), isNull);
+      expect(adjacentMonth(months, '2026-12', older: false), isNull);
+    });
+
+    test('mês fora da lista ou lista vazia', () {
+      expect(adjacentMonth(months, '2026-10', older: true), isNull);
+      expect(adjacentMonth(const [], '2026-12', older: true), isNull);
+    });
+
+    test('rótulo por extenso', () {
+      expect(monthLabelLong('2026-12'), 'Dezembro 2026');
+      expect(monthLabelLong('2027-03'), 'Março 2027');
+    });
+  });
+
   group('categoriesForTypeFilter', () {
     test('Todos não repete "Outros"', () {
       final all = categoriesForTypeFilter(TransactionTypeFilter.all);
