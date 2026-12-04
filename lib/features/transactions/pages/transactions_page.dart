@@ -7,6 +7,7 @@ import '../../../core/constants/app_categories.dart';
 import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
 import '../services/transaction_export_service.dart';
+import '../utils/transaction_filter_utils.dart';
 import 'add_transaction_page.dart';
 
 class TransactionsPage extends StatefulWidget {
@@ -19,12 +20,19 @@ class TransactionsPage extends StatefulWidget {
 class TransactionsPageState extends State<TransactionsPage> {
   final _repository = TransactionRepository();
 
+  // Criado uma vez só: chamar getCombinedTransactions() dentro do build abria
+  // uma assinatura nova a cada setState, o StreamBuilder voltava a "carregando"
+  // e a tela era remontada — a rolagem dos chips voltava para o início.
+  late final Stream<List<TransactionModel>> _transactionsStream =
+      _repository.getCombinedTransactions();
+
   bool _isSearching = false;
   String _searchQuery = '';
   final _searchController = TextEditingController();
 
   String? _selectedMonth;
-  final Set<String> _activeFilters = {};
+  TransactionTypeFilter _typeFilter = TransactionTypeFilter.all;
+  Set<String> _selectedCategories = {};
 
   bool _swipeHintShown = true;
 
@@ -34,14 +42,6 @@ class TransactionsPageState extends State<TransactionsPage> {
   List<TransactionModel> _lastFiltered = [];
   String _lastMonth = '';
   bool _isExporting = false;
-
-  final List<String> _filterOptions = [
-    'Todos',
-    'Receitas',
-    'Despesas',
-    ...AppCategories.incomeCategories.keys,
-    ...AppCategories.expenseCategories.keys,
-  ];
 
   void showSwipeHint() {
     if (mounted) setState(() => _swipeHintShown = false);
@@ -60,8 +60,7 @@ class TransactionsPageState extends State<TransactionsPage> {
 
   List<String> _extractMonths(List<TransactionModel> transactions) {
     final months = transactions
-        .map((t) =>
-            '${t.date.year}-${t.date.month.toString().padLeft(2, '0')}')
+        .map((t) => monthKeyOf(t.date))
         .toSet()
         .toList();
     months.sort((a, b) => b.compareTo(a));
@@ -79,51 +78,26 @@ class TransactionsPageState extends State<TransactionsPage> {
 
   List<TransactionModel> _applyFilters(
       List<TransactionModel> all, String effectiveMonth) {
-    var filtered = all
-        .where((t) =>
-            '${t.date.year}-${t.date.month.toString().padLeft(2, '0')}' ==
-            effectiveMonth)
-        .toList();
-
-    if (_searchQuery.isNotEmpty) {
-      filtered = filtered
-          .where((t) => t.title.toLowerCase().contains(_searchQuery))
-          .toList();
-    }
-
-    if (_activeFilters.isNotEmpty) {
-      final hasReceitas = _activeFilters.contains('Receitas');
-      final hasDespesas = _activeFilters.contains('Despesas');
-      final categoryFilters = _activeFilters.difference({'Receitas', 'Despesas'});
-      filtered = filtered.where((t) {
-        if (hasReceitas && t.type != TransactionType.income) return false;
-        if (hasDespesas && t.type != TransactionType.expense) return false;
-        if (categoryFilters.isNotEmpty && !categoryFilters.contains(t.category)) {
-          return false;
-        }
-        return true;
-      }).toList();
-    }
-
-    return filtered;
+    return filterTransactions(
+      all,
+      month: effectiveMonth,
+      query: _searchQuery,
+      type: _typeFilter,
+      categories: _selectedCategories,
+    );
   }
 
-  void _onFilterTap(String filter) {
+  void _onTypeTap(TransactionTypeFilter type) {
     setState(() {
-      if (filter == 'Todos') {
-        _activeFilters.clear();
-      } else if (filter == 'Receitas' || filter == 'Despesas') {
-        final already = _activeFilters.contains(filter);
-        _activeFilters.clear();
-        if (!already) _activeFilters.add(filter);
-      } else {
-        _activeFilters.remove('Receitas');
-        _activeFilters.remove('Despesas');
-        if (_activeFilters.contains(filter)) {
-          _activeFilters.remove(filter);
-        } else {
-          _activeFilters.add(filter);
-        }
+      _typeFilter = type;
+      _selectedCategories = keepCategoriesForType(_selectedCategories, type);
+    });
+  }
+
+  void _onCategoryTap(String category) {
+    setState(() {
+      if (!_selectedCategories.remove(category)) {
+        _selectedCategories.add(category);
       }
     });
   }
@@ -366,9 +340,10 @@ class TransactionsPageState extends State<TransactionsPage> {
         ],
       ),
       body: StreamBuilder<List<TransactionModel>>(
-        stream: _repository.getCombinedTransactions(),
+        stream: _transactionsStream,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
             return Center(
                 child: CircularProgressIndicator(color: AppColors.primary));
           }
@@ -442,82 +417,168 @@ class TransactionsPageState extends State<TransactionsPage> {
   Widget _monthSelector(BuildContext context, List<String> months,
       String effectiveMonth, bool isDark) {
     if (months.isEmpty) return const SizedBox.shrink();
-    return SizedBox(
+    // Setinhas no lugar da faixa com rolagem; andam só entre os meses com
+    // lançamentos (os mesmos que a faixa mostrava), sem mês vazio.
+    final older = adjacentMonth(months, effectiveMonth, older: true);
+    final newer = adjacentMonth(months, effectiveMonth, older: false);
+    final iconColor = isDark ? Colors.white70 : Colors.black54;
+    final disabledColor = isDark ? Colors.white24 : Colors.black26;
+
+    return Container(
       height: 50,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: months.length,
-        itemBuilder: (context, index) {
-          final ym = months[index];
-          final isSelected = ym == effectiveMonth;
-          return GestureDetector(
-            onTap: () => setState(() => _selectedMonth = ym),
-            child: Container(
-              margin: const EdgeInsets.only(right: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppColors.primary
-                    : (isDark ? AppColors.cardDark : AppColors.surfaceLight),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                _monthLabel(ym),
-                style: TextStyle(
-                  color: isSelected
-                      ? Colors.black
-                      : (isDark ? Colors.white60 : Colors.black54),
-                  fontWeight: FontWeight.bold,
-                ),
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.cardDark : AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.chevron_left),
+            color: iconColor,
+            disabledColor: disabledColor,
+            tooltip: 'Mês anterior',
+            onPressed: older == null
+                ? null
+                : () => setState(() => _selectedMonth = older),
+          ),
+          Expanded(
+            child: Text(
+              monthLabelLong(effectiveMonth),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
               ),
             ),
-          );
-        },
+          ),
+          IconButton(
+            icon: const Icon(Icons.chevron_right),
+            color: iconColor,
+            disabledColor: disabledColor,
+            tooltip: 'Próximo mês',
+            onPressed: newer == null
+                ? null
+                : () => setState(() => _selectedMonth = newer),
+          ),
+        ],
       ),
     );
   }
 
+  /// Abas fixas de tipo (cabem na largura, sem rolagem) + chips das categorias
+  /// do tipo escolhido.
   Widget _filterPills(BuildContext context, bool isDark) {
-    return Container(
-      height: 60,
-      margin: const EdgeInsets.only(top: 15),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: _filterOptions.length,
-        itemBuilder: (context, index) {
-          final filter = _filterOptions[index];
-          final isSelected = filter == 'Todos'
-              ? _activeFilters.isEmpty
-              : _activeFilters.contains(filter);
-          return Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: ChoiceChip(
-              label: Text(filter),
-              selected: isSelected,
-              onSelected: (_) => _onFilterTap(filter),
-              selectedColor: AppColors.primary.withValues(alpha: 0.2),
-              backgroundColor:
-                  isDark ? AppColors.cardDark : AppColors.surfaceLight,
-              labelStyle: TextStyle(
-                color: isSelected
+    final categories = ['Todas', ...categoriesForTypeFilter(_typeFilter)];
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 15, 20, 0),
+          child: _typeSegmentedControl(isDark),
+        ),
+        SizedBox(
+          height: 52,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+            itemCount: categories.length,
+            itemBuilder: (context, index) {
+              final category = categories[index];
+              final isAll = category == 'Todas';
+              final isSelected = isAll
+                  ? _selectedCategories.isEmpty
+                  : _selectedCategories.contains(category);
+              return Padding(
+                padding: const EdgeInsets.only(right: 8.0),
+                child: _categoryChip(
+                  label: category,
+                  isSelected: isSelected,
+                  isDark: isDark,
+                  onSelected: () => isAll
+                      ? setState(() => _selectedCategories = {})
+                      : _onCategoryTap(category),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _typeSegmentedControl(bool isDark) {
+    Widget segment(TransactionTypeFilter type, String label) {
+      final selected = _typeFilter == type;
+      return Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _onTypeTap(type),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected
+                  ? AppColors.primary.withValues(alpha: 0.2)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(
+                color: selected ? AppColors.primary : Colors.transparent,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                color: selected
                     ? AppColors.primary
                     : (isDark ? Colors.white60 : Colors.black54),
-                fontWeight:
-                    isSelected ? FontWeight.bold : FontWeight.normal,
+                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
               ),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-              side: BorderSide(
-                  color: isSelected
-                      ? AppColors.primary
-                      : Colors.transparent),
             ),
-          );
-        },
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.cardDark : AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(30),
       ),
+      child: Row(
+        children: [
+          segment(TransactionTypeFilter.all, 'Todos'),
+          segment(TransactionTypeFilter.income, 'Receitas'),
+          segment(TransactionTypeFilter.expense, 'Despesas'),
+        ],
+      ),
+    );
+  }
+
+  Widget _categoryChip({
+    required String label,
+    required bool isSelected,
+    required bool isDark,
+    required VoidCallback onSelected,
+  }) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (_) => onSelected(),
+      selectedColor: AppColors.primary.withValues(alpha: 0.2),
+      backgroundColor: isDark ? AppColors.cardDark : AppColors.surfaceLight,
+      labelStyle: TextStyle(
+        color: isSelected
+            ? AppColors.primary
+            : (isDark ? Colors.white60 : Colors.black54),
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      side: BorderSide(
+          color: isSelected ? AppColors.primary : Colors.transparent),
     );
   }
 
